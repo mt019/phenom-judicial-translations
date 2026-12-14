@@ -12,6 +12,13 @@ const seo = await import(pathToFileURL(path.join(root, 'src/site-seo.js')));
 const { SITE_SEO, ORIGIN, GLOSSARY_SET_ID, GLOSSARY_TITLE, termTitle, termDescription, termPath, mainTranslation } = seo;
 const termsData = JSON.parse(await readFile(path.join(root, 'src/data/generated/glossary-terms.json'), 'utf8'));
 const snapshotManifest = JSON.parse(await readFile(path.join(root, 'src/data/generated/manifest.json'), 'utf8'));
+const paragraphsAll = JSON.parse(await readFile(path.join(root, 'src/data/generated/glossary-paragraphs.json'), 'utf8'));
+// 每頁只帶該詞用到的段落。
+const withParagraphs = (term) => {
+  const paragraphs = {};
+  for (const o of term.occurrences) if (o.para && paragraphsAll[o.para]) paragraphs[o.para] = { text: paragraphsAll[o.para].text };
+  return { ...term, paragraphs };
+};
 const lastmod = termsData.generated || snapshotManifest.generatedAt.slice(0, 10);
 
 const escapeHtml = (value) => value
@@ -41,14 +48,16 @@ const setNode = {
   isPartOf: { '@id': `${ORIGIN}/#website` },
 };
 
+// 首頁摘要帶裁判件數（取自 snapshot manifest）；phenom-ops 的 smoke 以「N 件裁判譯文」核對首頁。
+const homeDescription = `收錄司法院出版之外國法裁判中譯，共 ${snapshotManifest.counts.cases} 件裁判譯文，包括德國聯邦憲法法院裁判選輯等，可依案件、譯者與德中法學譯語檢索。本站非司法院網站。`;
 const pages = [
   {
     route: '/',
     file: 'index.html',
     status: 200,
     title: `德國聯邦憲法法院等裁判中譯與德中法學譯語｜${SITE_SEO.name}`,
-    description: SITE_SEO.description,
-    graph: [siteNode, { '@type': 'CollectionPage', name: SITE_SEO.name, url: `${ORIGIN}/`, description: SITE_SEO.description, inLanguage: 'zh-Hant-TW', isPartOf: { '@id': `${ORIGIN}/#website` } }],
+    description: homeDescription,
+    graph: [siteNode, { '@type': 'CollectionPage', name: SITE_SEO.name, url: `${ORIGIN}/`, description: homeDescription, inLanguage: 'zh-Hant-TW', isPartOf: { '@id': `${ORIGIN}/#website` } }],
   },
   {
     route: '/glossary/',
@@ -80,7 +89,7 @@ for (const term of termsData.terms) {
     title: termTitle(term),
     description,
     robots: term.indexable ? undefined : 'noindex,follow',
-    term,
+    term: withParagraphs(term),
     indexable: term.indexable !== false,
     graph: [
       siteNode,

@@ -43,6 +43,21 @@ if (termsData.version !== 1 || !Array.isArray(termsData.terms) || !termsData.ter
   throw new Error(`glossary-terms.json 格式不符：${termsSource}`);
 }
 await writeFile(path.join(target, 'glossary-terms.json'), termsBody);
+// 段落全文：缺檔即中止。建置時按詞條挑出用到的段落嵌進各頁，不整份載入任何頁。
+if (!manifest.files.some((file) => file.path === 'data/glossary-paragraphs.json')) {
+  throw new Error('snapshot 缺 data/glossary-paragraphs.json');
+}
+const parasBody = await readFile(path.join(snapshot, 'data/glossary-paragraphs.json'), 'utf8');
+const parasData = JSON.parse(parasBody);
+if (!parasData || typeof parasData !== 'object' || !Object.keys(parasData).length) {
+  throw new Error('glossary-paragraphs.json 格式不符');
+}
+for (const term of termsData.terms) {
+  for (const o of term.occurrences) {
+    if (o.para && !parasData[o.para]) throw new Error(`詞條 ${term.id} 的段落 ${o.para} 不在 glossary-paragraphs.json`);
+  }
+}
+await writeFile(path.join(target, 'glossary-paragraphs.json'), parasBody);
 // /glossary/ 大表只需要德文寫法到編號的對照，不載入原句。
 const formToId = {};
 for (const term of termsData.terms) {

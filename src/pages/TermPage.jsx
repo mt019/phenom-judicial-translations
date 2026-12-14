@@ -1,25 +1,43 @@
 // 詞條單頁：一個德文詞、各中譯，以及譯文中實際用到這個詞的原句。
 // 資料只來自該頁自己的初始狀態（SSR 時由 render 注入，水合時由頁內 JSON 取得），不進共用 bundle。
-import { defineComponent, inject } from 'vue';
+import { defineComponent, inject, shallowRef } from 'vue';
+import { AccordionItem } from '@phenomcanvas/ui-vue';
 import { variantForms } from '../site-seo.js';
 
 const MARK_STYLE = 'background:var(--tone-rose-bg);color:inherit;padding:0 .12em;border-radius:2px';
 
-function Snippet({ o }) {
-  const [a, b] = o.hit && o.hit.length === 2 ? o.hit : [0, 0];
-  const s = o.snippet;
-  if (b <= a) return <span>{s}</span>;
-  return <span>{s.slice(0, a)}<mark style={MARK_STYLE}>{s.slice(a, b)}</mark>{s.slice(b)}</span>;
+// 在 text 中標出 [a,b) 範圍；範圍無效時原樣輸出。
+function Marked({ text, range }) {
+  const [a, b] = range && range.length === 2 ? range : [0, 0];
+  if (b <= a || b > text.length) return <span>{text}</span>;
+  return <span>{text.slice(0, a)}<mark style={MARK_STYLE}>{text.slice(a, b)}</mark>{text.slice(b)}</span>;
 }
 
-function Occurrence({ o, listed }) {
+// 整段內的命中位置：在段落文字中找到該句，再加上句內的命中偏移；找不到就不標色。
+function paragraphRange(o, text) {
+  if (!o.sentence || !o.sentenceHit) return null;
+  const at = text.indexOf(o.sentence);
+  return at < 0 ? null : [at + o.sentenceHit[0], at + o.sentenceHit[1]];
+}
+
+function Occurrence({ o, listed, paragraph, open, onToggle, id }) {
   const href = `${o.pdf}#page=${o.pdfPage}`;
   const translators = (o.translator || []).join('、');
+  const full = o.para && o.sentence && paragraph ? paragraph.text : null;
   return (
     <li class="border-b border-line-soft py-3 last:border-b-0">
       <p class="text-token-base leading-relaxed text-ink">
-        <Snippet o={o} />
+        {o.para && o.sentence
+          ? <Marked text={o.sentence} range={o.sentenceHit} />
+          : <Marked text={o.snippet} range={o.hit} />}
       </p>
+      {full ? (
+        <AccordionItem id={id} isOpen={open} onToggle={onToggle} title={open ? '收起' : '展開整段'}>
+          <p class="text-token-sm leading-relaxed text-ink-muted" data-paragraph>
+            <Marked text={full} range={paragraphRange(o, full)} />
+          </p>
+        </AccordionItem>
+      ) : null}
       <p class="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-token-xs text-ink-muted">
         <a href={href} target="_blank" rel="noopener" class="text-accent underline decoration-line underline-offset-2">{o.title}</a>
         {translators ? <span>譯者 {translators}</span> : null}
@@ -35,6 +53,13 @@ export default defineComponent({
   name: 'TermPage',
   setup() {
     const term = inject('termData', null);
+    // 整段預設收合；以該筆原句的序號為鍵。
+    const openIds = shallowRef(new Set());
+    const toggle = (id) => {
+      const next = new Set(openIds.value);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      openIds.value = next;
+    };
     return () => {
       if (!term) {
         return (
@@ -79,8 +104,8 @@ export default defineComponent({
               {total > term.occurrences.length ? `共 ${total} 筆，列出 ${term.occurrences.length} 筆` : `${term.occurrences.length} 筆`}
             </p>
             <ol class="mt-2">
-              {body.map((o, i) => <Occurrence key={`b${i}`} o={o} listed={false} />)}
-              {keywordList.map((o, i) => <Occurrence key={`k${i}`} o={o} listed={true} />)}
+              {body.map((o, i) => <Occurrence key={`b${i}`} id={`b${i}`} o={o} listed={false} paragraph={term.paragraphs?.[o.para]} open={openIds.value.has(`b${i}`)} onToggle={toggle} />)}
+              {keywordList.map((o, i) => <Occurrence key={`k${i}`} id={`k${i}`} o={o} listed={true} paragraph={term.paragraphs?.[o.para]} open={openIds.value.has(`k${i}`)} onToggle={toggle} />)}
             </ol>
 
               </>

@@ -30,3 +30,24 @@ validate-build 原先寫死案件數 768 與術語數 1864；新 snapshot 為 1,
 | 詞條 description | src/site-seo.js、tests/site-seo.test.mjs | 由資料組句，上限 160 字，超過時截中譯清單；測試 11 項全過 |
 | 網址延續 | scripts/write-url-baseline.mjs、engineering/url-baseline.txt、scripts/validate-build.mjs、package.json（baseline:urls） | baseline 1,315 行（可索引 1,313 加首頁與 /glossary/）；缺檔且無轉址則建置失敗；檔案不存在時警告略過 |
 | 瀏覽器 | tests/vue-browser.mjs、playwright | 三頁 console 錯誤 0；t0036 標色為「一般行為自由」「一般之行動自由」，t0500 為「Erziehungsrecht der Eltern」；vue-browser 在 /glossary?keep=regression&tab=about 報兩筆 Hydration mismatch，起因未判明 |
+
+## 原句整句與整段展開（資料倉 084e62d）
+
+| 項目 | 檔案 | 內容 |
+|---|---|---|
+| 資料接入 | scripts/prepare-build.mjs | 複製 glossary-paragraphs.json；缺檔中止；各原句的 para 不在檔內也中止 |
+| 嵌入 | scripts/render-static.mjs | 每頁只帶該詞用到的段落（term-data 內的 paragraphs），不載入整份檔 |
+| 顯示 | src/pages/TermPage.jsx | 有 para 的原句顯示 sentence，以 rose 淡底標 sentenceHit；整段由 ui-vue 的 AccordionItem 展開，預設收合，按鈕文字「展開整段」「收起」；段內以 indexOf 找句再換算命中，找不到就不標色；para 為 null 維持 snippet |
+| 開發模式 | src/main.jsx | 缺頁內 JSON 時一併動態載入段落檔，僅 DEV |
+| 檢查 | scripts/validate-build.mjs | 有 para 的原句，頁面可見文字（去除 script 與標籤）須含整句；sentenceHit 範圍檢查；HTML 檔數與網址延續檢查未動 |
+
+| 驗收 | 結果 |
+|---|---|
+| npm run build | 通過，1,722 詞條頁 |
+| npm test | 11 項全過 |
+| vue-browser | 全部 PASS |
+| t0036、t0010、t0174 桌機與手機 | console 錯誤 0；點展開後整段出現且段內有標色，再點收起後移除；無橫向溢出 |
+| t0036 HTML | 8,783 位元組增為 9,376 位元組 |
+| 截圖 | engineering/screenshots-20261214/para-{desktop,mobile}-{open,closed}.png |
+
+共用層 0.7.12 沒有以 reka-ui 為底的 Collapsible；AccordionItem 是原生 button 加 aria-expanded，整段文字收合時不在 HTML 內，只在頁內 term-data JSON。

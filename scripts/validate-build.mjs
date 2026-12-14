@@ -21,6 +21,9 @@ const checks = [
   [/<h1[^>]*>外國法裁判中譯索引<\/h1>/.test(home), '首頁 h1 為站名'],
   [home.includes('property="og:site_name" content="外國法裁判中譯索引"'), '首頁 og:site_name'],
   [home.includes('非司法院網站') && home.includes('德國聯邦憲法法院裁判選輯'), '首頁描述寫明出處與非司法院網站'],
+  // 以下兩項與 phenom-ops scripts/smoke-pages.mjs 的 judicial-translations 段相同，部署前先在本機攔下。
+  [home.includes('data-search-root') && home.includes(`${manifest.counts.cases} 件裁判譯文`), '首頁含檢索根節點與「N 件裁判譯文」（ops smoke）'],
+  [glossary.includes('data-glossary-root') && glossary.includes('Abwägung'), '譯語表含檢索根節點與 Abwägung（ops smoke）'],
   [/"@type":"WebSite"/.test(home), '首頁 WebSite JSON-LD'],
   [/"@type":"DefinedTermSet"/.test(glossary), 'glossary DefinedTermSet'],
   [home.includes('https://judicial-translations.phenomcanvas.com/'), '首頁 canonical'],
@@ -71,7 +74,12 @@ for (const term of termsData.terms) {
   if (term.occurrences.length && !/<ol[^>]*>(?:<!--[\s\S]*?-->|\s)*<li/.test(html)) fail(`${rel} 沒有原句`);
   if (!html.includes(`<link rel="canonical" href="${ORIGIN}/glossary/${term.id}/">`)) fail(`${rel} canonical`);
   if (!html.includes('"@type":"DefinedTerm"')) fail(`${rel} 缺 DefinedTerm`);
+  const plain = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
   for (const o of term.occurrences) {
+    if (o.para) {
+      if (!plain.includes(o.sentence)) fail(`${rel} 缺整句：${o.sentence.slice(0, 20)}`);
+      if (!o.sentenceHit || o.sentenceHit[0] < 0 || o.sentenceHit[1] > o.sentence.length || o.sentenceHit[0] >= o.sentenceHit[1]) fail(`${rel} sentenceHit 範圍超出整句`);
+    }
     if (!/^\/pdf\/[\w-]+\.pdf$/.test(o.pdf) || !html.includes(`href="${o.pdf}#page=${o.pdfPage}"`)) fail(`${rel} PDF 連結 ${o.pdf}`);
     if (!o.hit || o.hit[0] < 0 || o.hit[1] > o.snippet.length || o.hit[0] >= o.hit[1]) fail(`${rel} hit 範圍超出原句`);
   }
