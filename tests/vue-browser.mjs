@@ -180,13 +180,13 @@ try {
   assert.equal((await p.getByRole('button', { name: 'Reset text size', exact: true }).first().textContent()).trim(), '110%');
   await p.getByRole('button', { name: 'Reset text size', exact: true }).first().click();
   await p.getByRole('button', { name: '外觀', exact: true }).first().click();
-  const palette = p.getByRole('menu').locator('button[aria-label][aria-pressed="false"]').first(), paletteName = await palette.getAttribute('aria-label');
+  const palette = p.getByRole('dialog', { name: '外觀' }).getByRole('radio').and(p.locator('[aria-checked="false"]')).first(), paletteName = await palette.getAttribute('aria-label');
   await palette.click();
   assert(await p.evaluate(() => localStorage.getItem('canvaslab:palette')), 'palette stored');
-  await p.keyboard.press('Escape'); await count(p, '[role="menu"]', 0);
+  await p.keyboard.press('Escape'); await count(p, '[role="dialog"]', 0);
   await p.reload({ waitUntil: 'domcontentloaded' }); await ready(p);
   await p.getByRole('button', { name: '外觀', exact: true }).first().click();
-  assert.equal(await p.getByRole('button', { name: paletteName, exact: true }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await p.getByRole('radio', { name: paletteName, exact: true }).getAttribute('aria-checked'), 'true');
   await p.keyboard.press('Escape');
   record('Font size and named appearance palette persist after SSR reload');
 
