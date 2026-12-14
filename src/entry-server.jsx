@@ -1,2 +1,2 @@
 import {createSSRApp} from 'vue';import {renderToString} from '@vue/server-renderer';import {STATIC_QUERY_HYDRATION} from '@phenomcanvas/ui-vue';import App from './App.jsx';import {makeRouter} from './router.js';
-export async function render(url){const router=makeRouter(true);const app=createSSRApp(App);app.provide(STATIC_QUERY_HYDRATION,true);app.use(router);await router.push(url);await router.isReady();return renderToString(app);}
+export async function render(url,ctx={}){const router=makeRouter(true);const app=createSSRApp(App);app.provide(STATIC_QUERY_HYDRATION,true);app.provide('termData',ctx.termData??null);app.use(router);await router.push(url);await router.isReady();return renderToString(app);}

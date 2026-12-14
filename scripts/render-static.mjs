@@ -8,76 +8,174 @@ const template = await readFile(path.join(dist, 'index.html'), 'utf8');
 const day = new Date();
 globalThis.__PHENOM_DAILY_SEED__ = day.getFullYear() * 372 + day.getMonth() * 31 + day.getDate();
 const { render } = await import(pathToFileURL(path.join(root, '.ssr/entry-server.js')));
-const origin = 'https://judicial-translations.phenomcanvas.com';
-
-const pages = [
-  {
-    route: '/',
-    file: 'index.html',
-    status: 200,
-    title: '司法院外國法中譯索引｜Phenom',
-    description: '司法院中譯外國法學的完整案件索引、卷冊目錄與 768 件裁判譯文。',
-    type: 'CollectionPage',
-  },
-  {
-    route: '/glossary/',
-    file: 'glossary/index.html',
-    status: 200,
-    title: '德中法學關鍵詞索引｜Phenom',
-    description: '德國聯邦憲法法院裁判選輯第 6–18 輯的 1,864 組德中法學譯語、多譯裁決與測驗。',
-    type: 'Dataset',
-  },
-  {
-    route: '/404.html',
-    file: '404.html',
-    status: 404,
-    title: '找不到這一頁｜Phenom Foreign Law',
-    description: '找不到指定的裁判譯文或譯語頁。',
-    type: 'WebPage',
-    indexable: false,
-  },
-];
+const seo = await import(pathToFileURL(path.join(root, 'src/site-seo.js')));
+const { SITE_SEO, ORIGIN, GLOSSARY_SET_ID, GLOSSARY_TITLE, termTitle, termDescription, termPath, mainTranslation } = seo;
+const termsData = JSON.parse(await readFile(path.join(root, 'src/data/generated/glossary-terms.json'), 'utf8'));
+const snapshotManifest = JSON.parse(await readFile(path.join(root, 'src/data/generated/manifest.json'), 'utf8'));
+const lastmod = termsData.generated || snapshotManifest.generatedAt.slice(0, 10);
 
 const escapeHtml = (value) => value
   .replaceAll('&', '&amp;')
   .replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;');
+const jsonForHtml = (value) => JSON.stringify(value)
+  .replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
+const encodePath = (p) => p.split('/').map((seg) => encodeURIComponent(seg)).join('/');
+
+const siteNode = {
+  '@type': 'WebSite',
+  '@id': `${ORIGIN}/#website`,
+  name: SITE_SEO.name,
+  alternateName: ['外國法裁判中譯索引'],
+  url: SITE_SEO.url,
+  description: SITE_SEO.description,
+  inLanguage: 'zh-Hant-TW',
+};
+const setNode = {
+  '@type': 'DefinedTermSet',
+  '@id': GLOSSARY_SET_ID,
+  name: GLOSSARY_TITLE,
+  url: `${ORIGIN}/glossary/`,
+  inLanguage: ['zh-Hant-TW', 'de'],
+  isPartOf: { '@id': `${ORIGIN}/#website` },
+};
+
+const pages = [
+  {
+    route: '/',
+    file: 'index.html',
+    status: 200,
+    title: `司法院出版之外國法裁判中譯檢索｜${SITE_SEO.name}`,
+    description: SITE_SEO.description,
+    graph: [siteNode, { '@type': 'CollectionPage', name: SITE_SEO.name, url: `${ORIGIN}/`, description: SITE_SEO.description, inLanguage: 'zh-Hant-TW', isPartOf: { '@id': `${ORIGIN}/#website` } }],
+  },
+  {
+    route: '/glossary/',
+    file: 'glossary/index.html',
+    status: 200,
+    title: `${GLOSSARY_TITLE}｜${SITE_SEO.name}`,
+    description: `德國聯邦憲法法院裁判選輯第 6–18 輯的 ${termsData.terms.length.toLocaleString('en-US')} 個德文詞，附各詞的中譯與譯文中的原句，可點回 PDF 原頁。`,
+    graph: [siteNode, { ...setNode, description: '德國聯邦憲法法院裁判選輯第 6–18 輯附錄之德中法學關鍵詞，每個詞有單頁，列出譯文中的原句。' }],
+  },
+  {
+    route: '/404.html',
+    file: '404.html',
+    status: 404,
+    title: `找不到這一頁｜${SITE_SEO.name}`,
+    description: '找不到指定的裁判譯文或譯語頁。',
+    robots: 'noindex,nofollow',
+    graph: [],
+  },
+];
+
+for (const term of termsData.terms) {
+  const url = `${ORIGIN}${termPath(term.id)}`;
+  const description = termDescription(term);
+  const alt = [...new Set([...term.translations.map((t) => t.zh), ...seo.variantForms(term)])];
+  pages.push({
+    route: termPath(term.id),
+    file: `glossary/${term.id}/index.html`,
+    status: 200,
+    title: termTitle(term),
+    description,
+    robots: term.indexable ? undefined : 'noindex,follow',
+    term,
+    indexable: term.indexable !== false,
+    graph: [
+      siteNode,
+      {
+        '@type': 'DefinedTerm',
+        '@id': `${url}#term`,
+        name: term.de,
+        alternateName: alt,
+        description,
+        url,
+        inLanguage: 'de',
+        inDefinedTermSet: { '@type': 'DefinedTermSet', '@id': GLOSSARY_SET_ID, name: GLOSSARY_TITLE, url: `${ORIGIN}/glossary/` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: SITE_SEO.name, item: `${ORIGIN}/` },
+          { '@type': 'ListItem', position: 2, name: GLOSSARY_TITLE, item: `${ORIGIN}/glossary/` },
+          { '@type': 'ListItem', position: 3, name: term.de, item: url },
+        ],
+      },
+    ],
+  });
+}
 
 for (const page of pages) {
-  const canonical = `${origin}${page.route === '/404.html' ? '/404.html' : page.route}`;
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': page.type,
-    name: page.title,
-    description: page.description,
-    url: canonical,
-    inLanguage: 'zh-Hant-TW',
-    isPartOf: { '@type': 'WebSite', name: 'Phenom Foreign Law', url: `${origin}/` },
-  };
+  const canonical = `${ORIGIN}${page.route}`;
+  const robots = page.robots || 'index,follow,max-image-preview:large,max-snippet:-1';
   const head = [
     `<title>${escapeHtml(page.title)}</title>`,
     `<meta name="description" content="${escapeHtml(page.description)}">`,
-    `<meta name="robots" content="${page.indexable === false ? 'noindex,nofollow' : 'index,follow,max-image-preview:large,max-snippet:-1'}">`,
+    `<meta name="robots" content="${robots}">`,
     `<link rel="canonical" href="${canonical}">`,
     '<meta property="og:locale" content="zh_TW">',
-    '<meta property="og:site_name" content="Phenom Foreign Law">',
+    '<meta property="og:type" content="website">',
+    `<meta property="og:site_name" content="${escapeHtml(SITE_SEO.name)}">`,
     `<meta property="og:title" content="${escapeHtml(page.title)}">`,
     `<meta property="og:description" content="${escapeHtml(page.description)}">`,
     `<meta property="og:url" content="${canonical}">`,
-    '<meta name="twitter:card" content="summary">',
-    `<script type="application/ld+json">${JSON.stringify(schema).replaceAll('<', '\\u003c')}</script>`,
-  ].join('\n    ');
+    `<meta property="og:image" content="${SITE_SEO.defaultImage}">`,
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    `<meta name="twitter:image" content="${SITE_SEO.defaultImage}">`,
+    page.graph.length ? `<script type="application/ld+json">${jsonForHtml({ '@context': 'https://schema.org', '@graph': page.graph })}</script>` : '',
+  ].filter(Boolean).join('\n    ');
+  const termScript = page.term ? `<script type="application/json" id="term-data">${jsonForHtml(page.term)}</script>` : '';
+  const body = await render(page.route, { termData: page.term || null });
   const html = template
-    .replace(/<title>[\s\S]*?<\/title>/, head)
-    .replace('</head>', `<script>globalThis.__PHENOM_DAILY_SEED__=${globalThis.__PHENOM_DAILY_SEED__}</script></head>`)
-    .replace('<div id="root"></div>', `<div id="root">${await render(page.route)}</div>`);
+    .replace(/<title>[\s\S]*?<\/title>/, () => head)
+    .replace('</head>', () => `<script>globalThis.__PHENOM_DAILY_SEED__=${globalThis.__PHENOM_DAILY_SEED__}</script></head>`)
+    .replace('<div id="root"></div>', () => `<div id="root">${body}</div>${termScript}`);
   const output = path.join(dist, page.file);
   await mkdir(path.dirname(output), { recursive: true });
   await writeFile(output, html);
 }
 
-await writeFile(path.join(dist, 'sitemap-0.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}/</loc></url><url><loc>${origin}/glossary/</loc></url></urlset>\n`);
-await writeFile(path.join(dist, 'sitemap-index.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${origin}/sitemap-0.xml</loc></sitemap></sitemapindex>\n`);
+// sitemap：只收可索引的頁。
+const urls = pages
+  .filter((p) => p.status === 200 && p.indexable !== false)
+  .map((p) => `<url><loc>${ORIGIN}${encodePath(p.route)}</loc><lastmod>${lastmod}</lastmod></url>`);
+const urlset = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`;
+await writeFile(path.join(dist, 'sitemap-0.xml'), urlset);
+await writeFile(path.join(dist, 'sitemap.xml'), urlset);
+await writeFile(path.join(dist, 'sitemap-index.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${ORIGIN}/sitemap-0.xml</loc><lastmod>${lastmod}</lastmod></sitemap></sitemapindex>\n`);
 
-console.log(`static render complete: ${pages.length} routes`);
+// 已併入或已停用的舊編號。
+const redirects = [];
+for (const [oldId, target] of Object.entries(termsData.retired || {})) {
+  const to = target ? termPath(target) : '/glossary/';
+  redirects.push(`/glossary/${oldId} ${to} 301`, `/glossary/${oldId}/ ${to} 301`);
+}
+await writeFile(path.join(dist, '_redirects'), `${redirects.join('\n')}${redirects.length ? '\n' : ''}`);
+
+// llms.txt（llmstxt.org 格式）。
+const llms = `# ${SITE_SEO.name}
+
+> ${SITE_SEO.description}
+
+網址規則：每個德文詞一頁，網址為 ${ORIGIN}/glossary/<編號>/，例如 ${ORIGIN}${termPath(termsData.terms[0].id)}。頁面列出該詞的中譯，以及譯文中實際用到這個詞的原句與 PDF 頁碼。
+
+## 主要頁面
+
+- [首頁：案件、卷冊與譯者檢索](${ORIGIN}/)
+- [${GLOSSARY_TITLE}](${ORIGIN}/glossary/): 德國聯邦憲法法院裁判選輯第 6–18 輯的德中法學關鍵詞，共 ${termsData.terms.length.toLocaleString('en-US')} 個詞
+
+## 其他
+
+- [sitemap](${ORIGIN}/sitemap.xml)
+
+## 資料版本
+
+- 詞條資料產生日期：${lastmod}
+- 資料版本：${snapshotManifest.dataCommit}
+`;
+await writeFile(path.join(dist, 'llms.txt'), llms);
+
+console.log(`static render complete: ${pages.length} routes (${termsData.terms.length} term pages)`);

@@ -97,7 +97,7 @@ try {
   await exactText(p, `${combinedSearch.length} / ${cases.length} 件`);
   assert(combinedSearch.length > 0);
   await p.goBack(); await query(p, 'view', null);
-  await p.getByRole('heading', { name: '外國法翻譯索引', exact: true }).waitFor();
+  await p.getByRole('heading', { name: '外國法裁判中譯索引', exact: true }).waitFor();
   record('Case search updates without blur; series/translator/search combine with exact exported counts; Back restores overview and unrelated query survives');
 
   await tab(p, '卷冊目錄');

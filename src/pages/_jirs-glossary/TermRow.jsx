@@ -1,12 +1,14 @@
 // 一列術語：德詞左、中譯與 meta 右。密集列非卡片。
 // 德文術語不用 font-accent（其子集缺空格，多字詞會破字）；用 body 字即可。
 // 窄屏：主標 basis-full 先佔滿一行，meta 落到次行靠左，不與德中詞擠成一團。
-export default function TermRow({ t, showType = false }) {
+export default function TermRow({ t, showType = false, href = null }) {
   return (
     <li class="border-b border-line-soft py-2.5 last:border-b-0">
       <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 sm:justify-between">
         <div class="min-w-0 basis-full sm:basis-auto">
-          <span class="text-token-base font-semibold text-ink">{t.de}</span>
+          {href
+            ? <a href={href} class="text-token-base font-semibold text-ink underline decoration-line underline-offset-2 hover:text-accent">{t.de}</a>
+            : <span class="text-token-base font-semibold text-ink">{t.de}</span>}
           <span class="mx-2 text-ink-faint">·</span>
           <span class={`text-token-base ${t.雜訊 ? 'text-ink-faint line-through' : 'text-ink-muted'}`}>{t.zh}</span>
           {t.是標準譯 ? <span class="ml-2 text-token-xs font-semibold text-accent">標準</span> : null}

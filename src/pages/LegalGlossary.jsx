@@ -11,6 +11,7 @@ import {
   useTabParam,
 } from '@phenomcanvas/ui-vue';
 import data from '../data/generated/glossary.json';
+import termIndex from '../data/generated/glossary-index.json';
 import TermRow from './_jirs-glossary/TermRow';
 import { FacetFilterBar as FacetBar } from '@phenomcanvas/ui-vue';
 import ClusterView from './_jirs-glossary/ClusterView';
@@ -27,6 +28,10 @@ const TABS = [
 ];
 
 const LIST_CAP = 400;
+const termHref = (t) => {
+  const id = termIndex.formToId[t.de];
+  return id ? `/glossary/${id}/` : null;
+};
 
 export default defineComponent({
   name: 'LegalGlossary',
@@ -86,8 +91,8 @@ export default defineComponent({
       back={{ href: 'https://phenomcanvas.com/', label: '' }}
       backIndexHref="https://phenomcanvas.com/all"
       headerRight={<><AppearanceMenu /><FontSizeControl scale={scale.value} onChange={setScale} /></>}
-      eyebrow="Phenom · 德語法學譯語表"
-      eyebrowBack={{ href: '/', label: '外國法翻譯索引' }}
+      eyebrow="德語法學譯語表"
+      eyebrowBack={{ href: '/', label: '外國法裁判中譯索引' }}
       title="德中法學關鍵詞索引"
       titleClassName="font-display"
       summary="德國聯邦憲法法院裁判選輯第 6–18 輯附錄的德中／中德關鍵詞索引，彙整成一份可檢索的雙語對照。這是候選工作表，非權威定稿：含真正異譯、跨輯用語差異與待裁決項。"
@@ -99,7 +104,7 @@ export default defineComponent({
         <div class="mb-4 border-b border-line-soft pb-4">
           <a href="/"
             class="inline-flex items-center gap-2 text-token-sm text-ink-muted transition-colors duration-fast hover:text-accent">
-            <Library size={15} class="text-ink-faint" /> 外國法翻譯索引 →
+            <Library size={15} class="text-ink-faint" /> 外國法裁判中譯索引 →
           </a>
           <p class="mt-1 text-token-xs leading-relaxed text-ink-faint">本表出自德國選輯，回到全套裁判譯文與案件索引。</p>
         </div>
@@ -135,7 +140,7 @@ export default defineComponent({
           <p class="text-token-xs tabular-nums text-ink-muted">{filtered.value.length} / {terms.length} 組</p>
 
           <ul>
-            {filtered.value.slice(0, LIST_CAP).map((t, i) => <TermRow key={`${t.de}-${t.zh}-${i}`} t={t} />)}
+            {filtered.value.slice(0, LIST_CAP).map((t, i) => <TermRow key={`${t.de}-${t.zh}-${i}`} t={t} href={termHref(t)} />)}
           </ul>
           {filtered.value.length > LIST_CAP ? (
             <p class="pt-2 text-token-xs text-ink-faint">只顯示前 {LIST_CAP} 組；縮小篩選或輸入關鍵字以進一步篩選。</p>

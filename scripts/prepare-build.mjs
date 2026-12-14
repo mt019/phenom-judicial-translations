@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readFile, rm } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -29,4 +29,25 @@ await cp(path.join(snapshot, 'data/reports.json'), path.join(target, 'reports.js
 await cp(path.join(snapshot, 'data/glossary.json'), path.join(target, 'glossary.json'));
 await cp(path.join(snapshot, 'manifest.json'), path.join(target, 'manifest.json'));
 await cp(path.join(snapshot, 'assets.json'), path.join(target, 'assets.json'));
+// 詞條單頁資料：snapshot 優先；沒有時只接受明確指定的測試檔，缺檔且未指定就中止。
+const termsInSnapshot = path.join(snapshot, 'data/glossary-terms.json');
+const fixture = process.env.GLOSSARY_TERMS_FIXTURE;
+let termsSource = termsInSnapshot;
+if (!manifest.files.some((file) => file.path === 'data/glossary-terms.json')) {
+  if (!fixture) throw new Error('snapshot 缺 data/glossary-terms.json，且未設定 GLOSSARY_TERMS_FIXTURE');
+  termsSource = path.resolve(fixture);
+}
+const termsBody = await readFile(termsSource, 'utf8');
+const termsData = JSON.parse(termsBody);
+if (termsData.version !== 1 || !Array.isArray(termsData.terms) || !termsData.terms.length) {
+  throw new Error(`glossary-terms.json 格式不符：${termsSource}`);
+}
+await writeFile(path.join(target, 'glossary-terms.json'), termsBody);
+// /glossary/ 大表只需要德文寫法到編號的對照，不載入原句。
+const formToId = {};
+for (const term of termsData.terms) {
+  for (const form of [term.de, ...(term.forms || [])]) if (form && !(form in formToId)) formToId[form] = term.id;
+}
+await writeFile(path.join(target, 'glossary-index.json'), JSON.stringify({ formToId }));
+process.stdout.write(`terms source: ${termsSource === termsInSnapshot ? 'snapshot' : 'fixture'} (${termsData.terms.length})\n`);
 process.stdout.write(`prepared foreignlaw data ${manifest.dataCommit.slice(0, 12)}\n`);

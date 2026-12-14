@@ -229,7 +229,7 @@ export default defineComponent({
         backIndexHref="https://phenomcanvas.com/all"
         headerRight={<><AppearanceMenu /><FontSizeControl scale={scale.value} onChange={setScale} /></>}
         eyebrow="司法院中譯外國法學"
-        title="外國法翻譯索引"
+        title="外國法裁判中譯索引"
         onHome={() => { setView('overview'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
         homeTitle="回本頁首頁（總覽）"
         nav={{ label: '檢視', value: view.value, onChange: setView, items: VIEWS }}

@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://judicial-translations.phenomcanvas.com/sitemap-index.xml
+Sitemap: https://judicial-translations.phenomcanvas.com/sitemap.xml

@@ -1,4 +1,5 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,8 +14,14 @@ const manifest = JSON.parse(await read('deployment-manifest.json'));
 const clientJsFiles = (await readdir(path.join(dist, 'assets'))).filter((name) => name.endsWith('.js'));
 const clientJs = (await Promise.all(clientJsFiles.map((name) => read(`assets/${name}`)))).join('\n');
 const executable = `${home}\n${glossary}\n${clientJs}`;
+const glossaryJson = JSON.parse(await readFile(path.join(repo, 'src/data/generated/glossary.json'), 'utf8'));
 const checks = [
-  [home.includes('<title>司法院外國法中譯索引'), '首頁 title'],
+  [/<title>[^<]*｜外國法裁判中譯索引<\/title>/.test(home), '首頁 title'],
+  [/<h1[^>]*>外國法裁判中譯索引<\/h1>/.test(home), '首頁 h1 為站名'],
+  [home.includes('property="og:site_name" content="外國法裁判中譯索引"'), '首頁 og:site_name'],
+  [home.includes('非司法院網站') && home.includes('德國聯邦憲法法院裁判選輯'), '首頁描述寫明出處與非司法院網站'],
+  [/"@type":"WebSite"/.test(home), '首頁 WebSite JSON-LD'],
+  [/"@type":"DefinedTermSet"/.test(glossary), 'glossary DefinedTermSet'],
   [home.includes('https://judicial-translations.phenomcanvas.com/'), '首頁 canonical'],
   [home.includes('application/ld+json'), '首頁 JSON-LD'],
   [home.includes('data-search-root'), '首頁搜尋'],
@@ -22,16 +29,88 @@ const checks = [
   [glossary.includes('https://judicial-translations.phenomcanvas.com/glossary/'), 'glossary canonical'],
   [glossary.includes('工作表'), 'glossary 狀態'],
   [glossary.includes('data-glossary-root'), 'glossary 搜尋'],
-  [[...glossary.matchAll(/<a\b[^>]*>/g)].some(([tag])=>tag.includes('aria-label="回外國法翻譯索引"')&&/href="\/"/.test(tag)), 'glossary 眉標返回首頁'],
+  [[...glossary.matchAll(/<a\b[^>]*>/g)].some(([tag])=>tag.includes('aria-label="回外國法裁判中譯索引"')&&/href="\/"/.test(tag)), 'glossary 眉標返回首頁'],
   [executable.includes('Abwägung'), '多譯裁決德文標題'],
   [executable.includes('衡量') && executable.includes('定稿標準譯'), '多譯裁決結果'],
   [notFound.includes('找不到這一頁'), '404'],
   [sitemap.includes('/glossary/'), 'sitemap glossary'],
   [manifest.counts.cases === 768, '案件數'],
-  [manifest.counts.glossaryTerms === 1864, '術語數'],
+  [manifest.counts.glossaryTerms === glossaryJson.術語.length && glossaryJson.術語.length > 0, '術語數與 manifest 一致'],
   [/^[a-f0-9]{64}$/.test(manifest.snapshotManifestSha256), 'snapshot manifest SHA-256'],
 ];
 for (const [ok, label] of checks) if (!ok) throw new Error(`build 驗證失敗：${label}`);
+
+// ---- 詞條單頁與全站 SEO ----
+const termsData = JSON.parse(await readFile(path.join(repo, 'src/data/generated/glossary-terms.json'), 'utf8'));
+const walk = async (dir) => (await Promise.all((await readdir(dir, { withFileTypes: true })).map(async (e) => {
+  const full = path.join(dir, e.name);
+  return e.isDirectory() ? walk(full) : [full];
+}))).flat();
+const allFiles = await walk(dist);
+const htmlFiles = allFiles.filter((f) => f.endsWith('.html'));
+const fail = (msg) => { throw new Error(`build 驗證失敗：${msg}`); };
+if (manifest.counts.glossaryTermPages !== undefined && manifest.counts.glossaryTermPages !== termsData.terms.length) fail(`詞條數 ${termsData.terms.length} 與 manifest ${manifest.counts.glossaryTermPages} 不符`);
+if (htmlFiles.length < termsData.terms.length + 3) fail(`HTML 檔數 ${htmlFiles.length} 少於預期 ${termsData.terms.length + 3}`);
+const ORIGIN = 'https://judicial-translations.phenomcanvas.com';
+let indexableCount = 0;
+for (const f of htmlFiles) {
+  const html = await readFile(f, 'utf8');
+  const rel = path.relative(dist, f);
+  const title = (html.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
+  if (!title) fail(`${rel} 沒有 title`);
+  if (/Phenom/i.test(title) || /og:(title|site_name)" content="[^"]*Phenom/i.test(html)) fail(`${rel} 的 title 或 og 含「Phenom」`);
+}
+for (const term of termsData.terms) {
+  const rel = `glossary/${term.id}/index.html`;
+  if (!existsSync(path.join(dist, rel))) fail(`缺詞條頁 ${rel}`);
+  const html = await read(rel);
+  const h1 = ((html.match(/<h1[^>]*>([^<]+)<\/h1>/) || [])[1] || '').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+  if (h1 !== term.de) fail(`${rel} 缺 h1 或 h1 不是德文代表形`);
+  if (term.occurrences.length === 0 && term.indexable !== false) fail(`${rel} 可索引但沒有原句`);
+  if (term.occurrences.length && !/<ol[^>]*>(?:<!--[\s\S]*?-->|\s)*<li/.test(html)) fail(`${rel} 沒有原句`);
+  if (!html.includes(`<link rel="canonical" href="${ORIGIN}/glossary/${term.id}/">`)) fail(`${rel} canonical`);
+  if (!html.includes('"@type":"DefinedTerm"')) fail(`${rel} 缺 DefinedTerm`);
+  for (const o of term.occurrences) {
+    if (!/^\/pdf\/[\w-]+\.pdf$/.test(o.pdf) || !html.includes(`href="${o.pdf}#page=${o.pdfPage}"`)) fail(`${rel} PDF 連結 ${o.pdf}`);
+    if (!o.hit || o.hit[0] < 0 || o.hit[1] > o.snippet.length || o.hit[0] >= o.hit[1]) fail(`${rel} hit 範圍超出原句`);
+  }
+  const robots = (html.match(/<meta name="robots" content="([^"]*)"/) || [])[1] || '';
+  if (term.indexable === false) { if (robots !== 'noindex,follow') fail(`${rel} 應為 noindex,follow`); } else { indexableCount += 1; if (/noindex/.test(robots)) fail(`${rel} 不應 noindex`); }
+}
+const locToFile = (loc) => {
+  const url = new URL(loc);
+  let p = decodeURIComponent(url.pathname);
+  if (p.endsWith('/')) p += 'index.html';
+  return path.join(dist, p);
+};
+for (const name of ['sitemap.xml', 'sitemap-0.xml']) {
+  const xml = await read(name);
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  if (locs.length < indexableCount + 2) fail(`${name} 網址數 ${locs.length} 少於可索引頁 ${indexableCount + 2}`);
+  for (const loc of locs) {
+    if (!loc.startsWith(ORIGIN)) fail(`${name} 網址不在站內：${loc}`);
+    if (!existsSync(locToFile(loc))) fail(`${name} 的 ${loc} 在 dist 找不到檔`);
+  }
+  for (const term of termsData.terms) if (term.indexable === false && xml.includes(`/glossary/${term.id}/`)) fail(`${name} 含 noindex 頁 ${term.id}`);
+  if (!/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(xml)) fail(`${name} 缺 lastmod`);
+}
+if (!(await read('sitemap-index.xml')).includes('/sitemap-0.xml')) fail('sitemap-index 未指向 sitemap-0');
+const robotsTxt = await read('robots.txt');
+if (!robotsTxt.includes(`${ORIGIN}/sitemap-index.xml`) || !robotsTxt.includes(`${ORIGIN}/sitemap.xml`)) fail('robots.txt 未宣告 sitemap');
+for (const line of (await read('_redirects')).split('\n').filter(Boolean)) {
+  const [from, to, code] = line.split(/\s+/);
+  if (!from || !to || code !== '301') fail(`_redirects 格式：${line}`);
+  const target = to.endsWith('/') ? `${to}index.html` : to;
+  if (!existsSync(path.join(dist, target))) fail(`_redirects 目標不存在：${line}`);
+  if (existsSync(path.join(dist, from.replace(/\/?$/, '/'), 'index.html'))) fail(`_redirects 來源編號仍有頁面：${line}`);
+}
+const llms = await read('llms.txt');
+if (!llms.startsWith('# 外國法裁判中譯索引') || !llms.includes('/glossary/<編號>/') || !llms.includes('資料版本')) fail('llms.txt 內容');
+const og = await readFile(path.join(dist, 'og-default.png'));
+if (og.readUInt32BE(16) !== 1200 || og.readUInt32BE(20) !== 630) fail('og-default.png 不是 1200×630');
+if (!home.includes('og-default.png') || !home.includes('summary_large_image')) fail('首頁 og:image 或 twitter:card');
+
 const size = (await stat(path.join(dist, 'index.html'))).size + (await stat(path.join(dist, 'glossary/index.html'))).size;
 if (size > 6_000_000) throw new Error('兩個搜尋頁 HTML 異常超過 6 MB');
+process.stdout.write(`HTML ${htmlFiles.length} 檔，詞條 ${termsData.terms.length}（可索引 ${indexableCount}）\n`);
 process.stdout.write(`build 驗證通過：${manifest.webCommit.slice(0, 12)} + ${manifest.dataCommit.slice(0, 12)}\n`);

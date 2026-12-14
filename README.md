@@ -18,7 +18,8 @@ npm run dev
 公開路由：
 
 - `/`：報告、案件與譯者檢索。
-- `/glossary/`：1,864 組德中法學譯語與多譯狀態。
+- `/glossary/`：德中法學譯語表，每個德文詞連到單頁。
+- `/glossary/<編號>/`：詞條單頁，列出各中譯與譯文中的原句，並連到 PDF 的該頁。
 - `/404.html`：可操作的站內尋路頁。
 
 PDF 不進 Pages artifact；snapshot 只帶由官方 `pfid`／文件 ID 組成的穩定 R2 key。

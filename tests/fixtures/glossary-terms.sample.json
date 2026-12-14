@@ -1,0 +1,354 @@
+{
+ "version": 1,
+ "dataCommit": "23347460a616bf0cdd2f01dbb6c62eddf6fc34d9",
+ "generated": "2026-12-14",
+ "site": {
+  "name": "外國法裁判中譯索引"
+ },
+ "terms": [
+  {
+   "id": "t0001",
+   "de": "Abfallbehandlungsanlage",
+   "forms": [
+    "Abfallbehandlungsanlage"
+   ],
+   "translations": [
+    {
+     "zh": "廢料處理設施",
+     "status": "單一對照",
+     "standard": false,
+     "volumes": [
+      8
+     ]
+    }
+   ],
+   "type": "學理概念",
+   "domains": [],
+   "decades": [
+    "1990s"
+   ],
+   "occurrences": [
+    {
+     "title": "「快滋生反應器核電廠案」判決",
+     "translator": [
+      "蔡宗珍"
+     ],
+     "volume": 8,
+     "printedPage": 537,
+     "pdfPage": 15,
+     "pfid": "0000315044",
+     "pdf": "/pdf/0000315044.pdf",
+     "snippet": "問題，則透過計畫設置的，包括用來貯存燃盡之燃料元件、再生處理設施、廢料處理設施〈Abfallbehandlungsanlage〉、鈽的燃料元件之製成，以及終極貯存場等部分的廢料處置中心的設置，已可確保在這些",
+     "hit": [
+      40,
+      63
+     ],
+     "zh": "廢料處理設施",
+     "matched": "de",
+     "method": "page",
+     "narrative": true
+    },
+    {
+     "title": "「快滋生反應器核電廠案」判決",
+     "translator": [
+      "蔡宗珍"
+     ],
+     "volume": 8,
+     "printedPage": 537,
+     "pdfPage": 15,
+     "pfid": "0000315044",
+     "pdf": "/pdf/0000315044.pdf",
+     "snippet": "增多轉運次數的問題，則透過計畫設置的，包括用來貯存燃盡之燃料元件、再生處理設施、廢料處理設施〈Abfallbehandlungsanlage〉、鈽的燃料元件之製成，以及終極",
+     "hit": [
+      40,
+      46
+     ],
+     "zh": "廢料處理設施",
+     "matched": "zh",
+     "method": "page",
+     "narrative": true
+    }
+   ],
+   "indexable": true
+  },
+  {
+   "id": "t0036",
+   "de": "Allgemeine Handlungsfreiheit",
+   "forms": [
+    "Allgemeine Handlungsfreiheit",
+    "allgemeine Handlungsfreiheit",
+    "allgemeine Handlungsfreiheit —"
+   ],
+   "translations": [
+    {
+     "zh": "一般行為自由",
+     "status": "標準譯",
+     "standard": true,
+     "volumes": [
+      9
+     ]
+    },
+    {
+     "zh": "一般之行動自由",
+     "status": "單一對照",
+     "standard": false,
+     "volumes": [
+      13
+     ]
+    }
+   ],
+   "type": "權利請求權",
+   "domains": [
+    "基本權"
+   ],
+   "decades": [
+    "2000s",
+    "2010s"
+   ],
+   "occurrences": [
+    {
+     "title": "「巴伐利亞之廣播電視用戶費用」裁定",
+     "translator": [
+      "陳淑芳"
+     ],
+     "volume": 13,
+     "printedPage": 32,
+     "pdfPage": 2,
+     "pfid": "0000094867",
+     "pdf": "/pdf/0000094867.pdf",
+     "snippet": "e freie Entfaltung der Persönlichkeit ) 一般之行動自由 (allgemeine Handlungsfreiheit) 廣播電視自由(R",
+     "hit": [
+      40,
+      47
+     ],
+     "zh": "一般之行動自由",
+     "matched": "zh",
+     "method": "page",
+     "narrative": true
+    },
+    {
+     "title": "「共同決定法」判決",
+     "translator": [
+      "黃瑞明"
+     ],
+     "volume": 9,
+     "printedPage": 402,
+     "pdfPage": 39,
+     "pfid": "0000315025",
+     "pdf": "/pdf/0000315025.pdf",
+     "snippet": ") 以使此等義務合乎現狀 ( Aktualisierung ) 下限制了訴願人之一般行為自由 ( allgemeine Handlungsfreiheit ) ( 基本法第",
+     "hit": [
+      40,
+      46
+     ],
+     "zh": "一般行為自由",
+     "matched": "zh",
+     "method": "fulltext",
+     "narrative": true
+    },
+    {
+     "title": "「巴伐利亞之廣播電視用戶費用」裁定",
+     "translator": [
+      "陳淑芳"
+     ],
+     "volume": 13,
+     "printedPage": 32,
+     "pdfPage": 2,
+     "pfid": "0000094867",
+     "pdf": "/pdf/0000094867.pdf",
+     "snippet": "ntfaltung der Persönlichkeit ) 一般之行動自由 (allgemeine Handlungsfreiheit) 廣播電視自由(Rundfunkfreiheit) 意見之均衡多元性(glei",
+     "hit": [
+      40,
+      68
+     ],
+     "zh": "一般之行動自由",
+     "matched": "de",
+     "method": "page",
+     "narrative": false
+    }
+   ],
+   "indexable": true
+  },
+  {
+   "id": "t0010",
+   "de": "absolute Person der Zeitgeschichte",
+   "forms": [
+    "absolute Person der Zeitgeschichte"
+   ],
+   "translations": [
+    {
+     "zh": "絕對的當代歷史人物",
+     "status": "單一對照",
+     "standard": false,
+     "volumes": [
+      11
+     ]
+    }
+   ],
+   "type": "學理概念",
+   "domains": [],
+   "decades": [
+    "2000s"
+   ],
+   "occurrences": [
+    {
+     "title": "「摩納哥卡洛琳公主案」判決",
+     "translator": [
+      "吳綺雲"
+     ],
+     "volume": 11,
+     "printedPage": 58,
+     "pdfPage": 2,
+     "pfid": "0000022236",
+     "pdf": "/pdf/0000022236.pdf",
+     "snippet": "g 許可保留的禁止（Verbot mit Erlaubnisvorbehalt）絕對的當代歷史人物（absolute Person der Zeitgeschichte）正當利益",
+     "hit": [
+      40,
+      49
+     ],
+     "zh": "絕對的當代歷史人物",
+     "matched": "zh",
+     "method": "page",
+     "narrative": true
+    },
+    {
+     "title": "「摩納哥卡洛琳公主案」判決",
+     "translator": [
+      "吳綺雲"
+     ],
+     "volume": 11,
+     "printedPage": 58,
+     "pdfPage": 2,
+     "pfid": "0000022236",
+     "pdf": "/pdf/0000022236.pdf",
+     "snippet": "Verbot mit Erlaubnisvorbehalt）絕對的當代歷史人物（absolute Person der Zeitgeschichte）正當利益（berechtigte Interesse）私人領域（Privats",
+     "hit": [
+      40,
+      74
+     ],
+     "zh": "絕對的當代歷史人物",
+     "matched": "de",
+     "method": "page",
+     "narrative": false
+    }
+   ],
+   "indexable": true
+  },
+  {
+   "id": "t0002",
+   "de": "Abgabe",
+   "forms": [
+    "Abgabe"
+   ],
+   "translations": [
+    {
+     "zh": "公課",
+     "status": "單一對照",
+     "standard": false,
+     "volumes": [
+      15
+     ]
+    }
+   ],
+   "type": "學理概念",
+   "domains": [
+    "財稅"
+   ],
+   "decades": [
+    "2010s"
+   ],
+   "occurrences": [
+    {
+     "title": "「存款保險費用合憲案」判決",
+     "translator": [
+      "胡博硯"
+     ],
+     "volume": 15,
+     "printedPage": 57,
+     "pdfPage": 1,
+     "pfid": "0000153347",
+     "pdf": "/pdf/0000153347.pdf",
+     "snippet": "券交易公司 (Wertpapierhandelsunternehmen) 公課(Abgabe) 特別公課(Sonderabgabe) 財產權(Eigentum) 同質性(H",
+     "hit": [
+      40,
+      46
+     ],
+     "zh": "公課",
+     "matched": "de",
+     "method": "page",
+     "narrative": false
+    },
+    {
+     "title": "「存款保險費用合憲案」判決",
+     "translator": [
+      "胡博硯"
+     ],
+     "volume": 15,
+     "printedPage": 57,
+     "pdfPage": 1,
+     "pfid": "0000153347",
+     "pdf": "/pdf/0000153347.pdf",
+     "snippet": ") 證券交易公司 (Wertpapierhandelsunternehmen) 公課(Abgabe) 特別公課(Sonderabgabe) 財產權(Eigentum",
+     "hit": [
+      40,
+      42
+     ],
+     "zh": "公課",
+     "matched": "zh",
+     "method": "page",
+     "narrative": false
+    }
+   ],
+   "indexable": false
+  },
+  {
+   "id": "t0008",
+   "de": "Ablehnungsbescheid",
+   "forms": [
+    "Ablehnungsbescheid"
+   ],
+   "translations": [
+    {
+     "zh": "拒絕決定",
+     "status": "單一對照",
+     "standard": false,
+     "volumes": [
+      7
+     ]
+    }
+   ],
+   "type": "學理概念",
+   "domains": [],
+   "decades": [
+    "1990s"
+   ],
+   "occurrences": [
+    {
+     "title": "關於「法律限制同時攻讀第二個學位之授權明確性要求」之裁定",
+     "translator": [
+      "吳綺雲"
+     ],
+     "volume": 7,
+     "printedPage": 235,
+     "pdfPage": 5,
+     "pfid": "0000315078",
+     "pdf": "/pdf/0000315078.pdf",
+     "snippet": "第五十五第三項之規定，拒絕原吿註册心理學系。在其拒絕決定（Ablehimngsbescheid) 及異議決定（Widerspruch",
+     "hit": [
+      24,
+      28
+     ],
+     "zh": "拒絕決定",
+     "matched": "zh",
+     "method": "page",
+     "narrative": true
+    }
+   ],
+   "indexable": true
+  }
+ ],
+ "retired": {
+  "t9998": "t0001",
+  "t9999": null
+ }
+}
