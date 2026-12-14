@@ -16,7 +16,10 @@ const INDEXABLE = /^(?:text\/html|application\/xhtml\+xml|application\/pdf)\b/;
 export async function onRequest(context) {
   const response = await context.next();
   if (!new URL(context.request.url).hostname.endsWith('.pages.dev')) return response;
-  if (!INDEXABLE.test(response.headers.get('content-type') ?? '')) return response;
+  // 轉址回應（Pages 把 /404.html 308 到 /404）沒有 content-type，也一併標 noindex：
+  // smoke 不跟隨轉址，直接問這一跳的標頭。轉址沒有內文，加標頭不影響 range 與快取。
+  const redirect = response.status >= 300 && response.status < 400;
+  if (!redirect && !INDEXABLE.test(response.headers.get('content-type') ?? '')) return response;
   const headers = new Headers(response.headers);
   headers.set('X-Robots-Tag', 'noindex, nofollow');
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
