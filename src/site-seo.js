@@ -18,25 +18,35 @@ export const mainTranslation = (term) =>
 
 export const termTitle = (term) => `${term.de}｜${mainTranslation(term)}｜${SITE_SEO.name}`;
 
-const TAIL_PUNCT = /[。．.！!？?；;，,、：:\s…]+$/;
+const MAX_DESC = 160;
 
-// 取第一筆敘述句原句，截約 120 字；句末標點只留一個。
+// 篇名「案名」判決 轉成〈案名〉判決；沒有書名號包住案名時整個篇名加〈〉。
+const workTitle = (title) => {
+  const m = /^「([^」]+)」(.*)$/.exec(title.trim());
+  return m ? `〈${m[1]}〉${m[2]}` : `〈${title.trim()}〉`;
+};
+
+// 由資料組句：全部中譯（標準譯標明）、第一筆敘述句所在篇名、譯者、輯次與涵蓋篇數。
 export function termDescription(term) {
-  const first = term.occurrences.find((o) => o.narrative) || null;
-  if (!first) {
-    const zh = term.translations.map((t) => t.zh).join('、');
-    return `德文 ${term.de} 在司法院外國法裁判中譯中的譯法：${zh}。`;
+  const quoted = (t) => `「${t.zh}」${t.standard ? '（標準譯）' : ''}`;
+  const first = term.occurrences.find((o) => o.narrative) || term.occurrences[0] || null;
+  let source = '';
+  if (first) {
+    const works = new Set(term.occurrences.map((o) => o.pfid || o.title));
+    const meta = [];
+    const tr = (first.translator || []).filter(Boolean);
+    if (tr.length) meta.push(`${tr.join('、')}譯`);
+    if (first.volume) meta.push(`第 ${first.volume} 輯`);
+    source = `，見於${workTitle(first.title)}${meta.length ? `（${meta.join('，')}）` : ''}${works.size > 1 ? `等 ${works.size} 篇` : ''}`;
   }
-  let text = first.snippet.replace(/\s+/g, ' ').trim();
-  // 原句常從句中截起：以命中處前後的子句邊界收窄，窄到不足 30 字就用整段。
-  const [hs, he] = first.hit || [0, 0];
-  const before = text.slice(0, hs).search(/[^。；，]*$/);
-  const afterRel = text.slice(he).search(/。/);
-  const from = hs > 0 ? before : 0;
-  const to = afterRel >= 0 ? he + afterRel + 1 : text.length;
-  if (to - from >= 30) text = text.slice(from, to);
-  if (text.length <= 120) return `${text.replace(TAIL_PUNCT, '')}。`;
-  return `${text.slice(0, 120).replace(TAIL_PUNCT, '')}…`;
+  const head = `${term.de} 譯為`;
+  const items = term.translations.map(quoted);
+  let out = `${head}${items.join('、')}${source}。`;
+  while (out.length > MAX_DESC && items.length > 1) {
+    items.pop();
+    out = `${head}${items.join('、')}等${source}。`;
+  }
+  return out;
 }
 
 // 異寫：去掉與代表形只差空白或大小寫的寫法，以及不含字母的殘片。

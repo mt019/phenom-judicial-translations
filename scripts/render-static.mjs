@@ -46,7 +46,7 @@ const pages = [
     route: '/',
     file: 'index.html',
     status: 200,
-    title: `司法院出版之外國法裁判中譯檢索｜${SITE_SEO.name}`,
+    title: `德國聯邦憲法法院等裁判中譯與德中法學譯語｜${SITE_SEO.name}`,
     description: SITE_SEO.description,
     graph: [siteNode, { '@type': 'CollectionPage', name: SITE_SEO.name, url: `${ORIGIN}/`, description: SITE_SEO.description, inLanguage: 'zh-Hant-TW', isPartOf: { '@id': `${ORIGIN}/#website` } }],
   },

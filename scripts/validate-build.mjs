@@ -17,6 +17,7 @@ const executable = `${home}\n${glossary}\n${clientJs}`;
 const glossaryJson = JSON.parse(await readFile(path.join(repo, 'src/data/generated/glossary.json'), 'utf8'));
 const checks = [
   [/<title>[^<]*｜外國法裁判中譯索引<\/title>/.test(home), '首頁 title'],
+  [!/<title>[^<]*司法院[^<]*<\/title>/.test(home), '首頁 title 不含「司法院」'],
   [/<h1[^>]*>外國法裁判中譯索引<\/h1>/.test(home), '首頁 h1 為站名'],
   [home.includes('property="og:site_name" content="外國法裁判中譯索引"'), '首頁 og:site_name'],
   [home.includes('非司法院網站') && home.includes('德國聯邦憲法法院裁判選輯'), '首頁描述寫明出處與非司法院網站'],
@@ -103,6 +104,21 @@ for (const line of (await read('_redirects')).split('\n').filter(Boolean)) {
   const target = to.endsWith('/') ? `${to}index.html` : to;
   if (!existsSync(path.join(dist, target))) fail(`_redirects 目標不存在：${line}`);
   if (existsSync(path.join(dist, from.replace(/\/?$/, '/'), 'index.html'))) fail(`_redirects 來源編號仍有頁面：${line}`);
+}
+// 網址延續：baseline 內每個網址，dist 沒有對應檔就必須有轉址規則。
+const baselinePath = path.join(repo, 'engineering/url-baseline.txt');
+if (!existsSync(baselinePath)) {
+  process.stdout.write('警告：engineering/url-baseline.txt 不存在，略過網址延續檢查（首次發布前正常）\n');
+} else {
+  const redirectFrom = new Set((await read('_redirects')).split('\n').filter(Boolean).map((l) => l.split(/\s+/)[0]));
+  const baseline = (await readFile(baselinePath, 'utf8')).split('\n').filter(Boolean);
+  for (const loc of baseline) {
+    if (existsSync(locToFile(loc))) continue;
+    const p = decodeURIComponent(new URL(loc).pathname);
+    const alt = p.endsWith('/') ? p.slice(0, -1) : `${p}/`;
+    if (!redirectFrom.has(p) && !redirectFrom.has(alt)) fail(`baseline 網址 ${loc} 在 dist 沒有檔，也沒有轉址規則`);
+  }
+  process.stdout.write(`網址延續檢查：baseline ${baseline.length} 個網址\n`);
 }
 const llms = await read('llms.txt');
 if (!llms.startsWith('# 外國法裁判中譯索引') || !llms.includes('/glossary/<編號>/') || !llms.includes('資料版本')) fail('llms.txt 內容');

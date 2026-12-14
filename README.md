@@ -15,6 +15,8 @@ npm run dev
 `data:local` 預設讀同層 `../phenom-judicial-translations-data`，也可用
 `FOREIGNLAW_DATA_DIR=/path/to/phenom-judicial-translations-data` 指定。
 
+上線後每次正式發布後，執行 `npm run baseline:urls` 更新 `engineering/url-baseline.txt`；建置會檢查 baseline 內每個網址仍有頁面或轉址規則。
+
 公開路由：
 
 - `/`：報告、案件與譯者檢索。

@@ -21,3 +21,12 @@
 ## 與 snapshot 同步的驗證改動
 
 validate-build 原先寫死案件數 768 與術語數 1864；新 snapshot 為 1,843，改為與 manifest 比對。
+
+## 上線前四項修補（資料倉 4bcaedd）
+
+| 項目 | 檔案 | 結果 |
+|---|---|---|
+| 首頁 title | scripts/render-static.mjs、scripts/validate-build.mjs | 「德國聯邦憲法法院等裁判中譯與德中法學譯語｜外國法裁判中譯索引」；驗證加首頁 title 不含「司法院」 |
+| 詞條 description | src/site-seo.js、tests/site-seo.test.mjs | 由資料組句，上限 160 字，超過時截中譯清單；測試 11 項全過 |
+| 網址延續 | scripts/write-url-baseline.mjs、engineering/url-baseline.txt、scripts/validate-build.mjs、package.json（baseline:urls） | baseline 1,315 行（可索引 1,313 加首頁與 /glossary/）；缺檔且無轉址則建置失敗；檔案不存在時警告略過 |
+| 瀏覽器 | tests/vue-browser.mjs、playwright | 三頁 console 錯誤 0；t0036 標色為「一般行為自由」「一般之行動自由」，t0500 為「Erziehungsrecht der Eltern」；vue-browser 在 /glossary?keep=regression&tab=about 報兩筆 Hydration mismatch，起因未判明 |
