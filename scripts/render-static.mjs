@@ -65,7 +65,7 @@ const pages = [
     status: 200,
     title: `${GLOSSARY_TITLE}｜${SITE_SEO.name}`,
     description: `德國聯邦憲法法院裁判選輯第 6–18 輯的 ${termsData.terms.length.toLocaleString('en-US')} 個德文詞，附各詞的中譯與譯文中的原句，可點回 PDF 原頁。`,
-    graph: [siteNode, { ...setNode, description: '德國聯邦憲法法院裁判選輯第 6–18 輯附錄之德中法學關鍵詞，每個詞有單頁，列出譯文中的原句。' }],
+    graph: [siteNode, { ...setNode, description: '德國聯邦憲法法院裁判選輯第 6–18 輯附錄之德中法學關鍵詞，可索引的詞各有單頁，列出譯文中的原句；其餘詞的用例直接列在譯語表。' }],
   },
   {
     route: '/404.html',
@@ -78,7 +78,9 @@ const pages = [
   },
 ];
 
-for (const term of termsData.terms) {
+const isThin = (term) => term.indexable === false;
+const pageTerms = termsData.terms.filter((term) => !isThin(term));
+for (const term of pageTerms) {
   const url = `${ORIGIN}${termPath(term.id)}`;
   const description = termDescription(term);
   const alt = [...new Set([...term.translations.map((t) => t.zh), ...seo.variantForms(term)])];
@@ -88,9 +90,8 @@ for (const term of termsData.terms) {
     status: 200,
     title: termTitle(term),
     description,
-    robots: term.indexable ? undefined : 'noindex,follow',
     term: withParagraphs(term),
-    indexable: term.indexable !== false,
+    indexable: true,
     graph: [
       siteNode,
       {
@@ -158,9 +159,15 @@ await writeFile(path.join(dist, 'sitemap-index.xml'), `<?xml version="1.0" encod
 
 // 已併入或已停用的舊編號。
 const redirects = [];
+const thinIds = new Set(termsData.terms.filter(isThin).map((t) => t.id));
+const toGlossaryRow = (id) => `/glossary/?term=${id}`;
 for (const [oldId, target] of Object.entries(termsData.retired || {})) {
-  const to = target ? termPath(target) : '/glossary/';
+  const to = target ? (thinIds.has(target) ? toGlossaryRow(target) : termPath(target)) : '/glossary/';
   redirects.push(`/glossary/${oldId} ${to} 301`, `/glossary/${oldId}/ ${to} 301`);
+}
+// 內容單薄的詞條不開單頁；既有網址轉到譯語表該列。
+for (const id of thinIds) {
+  redirects.push(`/glossary/${id} ${toGlossaryRow(id)} 301`, `/glossary/${id}/ ${toGlossaryRow(id)} 301`);
 }
 await writeFile(path.join(dist, '_redirects'), `${redirects.join('\n')}${redirects.length ? '\n' : ''}`);
 
@@ -169,7 +176,7 @@ const llms = `# ${SITE_SEO.name}
 
 > ${SITE_SEO.description}
 
-網址規則：每個德文詞一頁，網址為 ${ORIGIN}/glossary/<編號>/，例如 ${ORIGIN}${termPath(termsData.terms[0].id)}。頁面列出該詞的中譯，以及譯文中實際用到這個詞的原句與 PDF 頁碼。
+網址規則：用例較多的德文詞各有一頁，網址為 ${ORIGIN}/glossary/<編號>/，例如 ${ORIGIN}${termPath(pageTerms[0].id)}。頁面列出該詞的中譯，以及譯文中實際用到這個詞的原句與 PDF 頁碼。其餘德文詞不開單頁，用例直接列在 ${ORIGIN}/glossary/ 的該詞列；舊的 /glossary/<編號>/ 轉到 ${ORIGIN}/glossary/?term=<編號>。
 
 ## 主要頁面
 
@@ -187,4 +194,4 @@ const llms = `# ${SITE_SEO.name}
 `;
 await writeFile(path.join(dist, 'llms.txt'), llms);
 
-console.log(`static render complete: ${pages.length} routes (${termsData.terms.length} term pages)`);
+console.log(`static render complete: ${pages.length} routes (${pageTerms.length} term pages, ${thinIds.size} thin terms redirected)`);

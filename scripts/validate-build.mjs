@@ -54,7 +54,9 @@ const allFiles = await walk(dist);
 const htmlFiles = allFiles.filter((f) => f.endsWith('.html'));
 const fail = (msg) => { throw new Error(`build 驗證失敗：${msg}`); };
 if (manifest.counts.glossaryTermPages !== undefined && manifest.counts.glossaryTermPages !== termsData.terms.length) fail(`詞條數 ${termsData.terms.length} 與 manifest ${manifest.counts.glossaryTermPages} 不符`);
-if (htmlFiles.length < termsData.terms.length + 3) fail(`HTML 檔數 ${htmlFiles.length} 少於預期 ${termsData.terms.length + 3}`);
+const pageTerms = termsData.terms.filter((t) => t.indexable !== false);
+const thinTerms = termsData.terms.filter((t) => t.indexable === false);
+if (htmlFiles.length < pageTerms.length + 3) fail(`HTML 檔數 ${htmlFiles.length} 少於預期 ${pageTerms.length + 3}`);
 const ORIGIN = 'https://judicial-translations.phenomcanvas.com';
 let indexableCount = 0;
 for (const f of htmlFiles) {
@@ -64,13 +66,21 @@ for (const f of htmlFiles) {
   if (!title) fail(`${rel} 沒有 title`);
   if (/Phenom/i.test(title) || /og:(title|site_name)" content="[^"]*Phenom/i.test(html)) fail(`${rel} 的 title 或 og 含「Phenom」`);
 }
-for (const term of termsData.terms) {
+const redirectLines = (await read('_redirects')).split('\n').filter(Boolean);
+for (const term of thinTerms) {
+  const rel = `glossary/${term.id}/index.html`;
+  if (existsSync(path.join(dist, rel))) fail(`薄詞條不應有單頁 ${rel}`);
+  for (const from of [`/glossary/${term.id}`, `/glossary/${term.id}/`]) {
+    if (!redirectLines.includes(`${from} /glossary/?term=${term.id} 301`)) fail(`薄詞條缺轉址規則 ${from}`);
+  }
+}
+for (const term of pageTerms) {
   const rel = `glossary/${term.id}/index.html`;
   if (!existsSync(path.join(dist, rel))) fail(`缺詞條頁 ${rel}`);
   const html = await read(rel);
   const h1 = ((html.match(/<h1[^>]*>([^<]+)<\/h1>/) || [])[1] || '').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
   if (h1 !== term.de) fail(`${rel} 缺 h1 或 h1 不是德文代表形`);
-  if (term.occurrences.length === 0 && term.indexable !== false) fail(`${rel} 可索引但沒有原句`);
+  if (!term.occurrences.some((o) => o.narrative)) fail(`${rel} 沒有敘述句原句`);
   if (term.occurrences.length && !/<ol[^>]*>(?:<!--[\s\S]*?-->|\s)*<li/.test(html)) fail(`${rel} 沒有原句`);
   if (!html.includes(`<link rel="canonical" href="${ORIGIN}/glossary/${term.id}/">`)) fail(`${rel} canonical`);
   if (!html.includes('"@type":"DefinedTerm"')) fail(`${rel} 缺 DefinedTerm`);
@@ -84,7 +94,8 @@ for (const term of termsData.terms) {
     if (!o.hit || o.hit[0] < 0 || o.hit[1] > o.snippet.length || o.hit[0] >= o.hit[1]) fail(`${rel} hit 範圍超出原句`);
   }
   const robots = (html.match(/<meta name="robots" content="([^"]*)"/) || [])[1] || '';
-  if (term.indexable === false) { if (robots !== 'noindex,follow') fail(`${rel} 應為 noindex,follow`); } else { indexableCount += 1; if (/noindex/.test(robots)) fail(`${rel} 不應 noindex`); }
+  indexableCount += 1;
+  if (/noindex/.test(robots)) fail(`${rel} 不應 noindex`);
 }
 const locToFile = (loc) => {
   const url = new URL(loc);
@@ -109,7 +120,7 @@ if (!robotsTxt.includes(`${ORIGIN}/sitemap-index.xml`) || !robotsTxt.includes(`$
 for (const line of (await read('_redirects')).split('\n').filter(Boolean)) {
   const [from, to, code] = line.split(/\s+/);
   if (!from || !to || code !== '301') fail(`_redirects 格式：${line}`);
-  const target = to.endsWith('/') ? `${to}index.html` : to;
+  const target = to.split('?')[0].endsWith('/') ? `${to.split('?')[0]}index.html` : to.split('?')[0];
   if (!existsSync(path.join(dist, target))) fail(`_redirects 目標不存在：${line}`);
   if (existsSync(path.join(dist, from.replace(/\/?$/, '/'), 'index.html'))) fail(`_redirects 來源編號仍有頁面：${line}`);
 }
@@ -129,12 +140,12 @@ if (!existsSync(baselinePath)) {
   process.stdout.write(`網址延續檢查：baseline ${baseline.length} 個網址\n`);
 }
 const llms = await read('llms.txt');
-if (!llms.startsWith('# 外國法裁判中譯索引') || !llms.includes('/glossary/<編號>/') || !llms.includes('資料版本')) fail('llms.txt 內容');
+if (!llms.startsWith('# 外國法裁判中譯索引') || !llms.includes('/glossary/<編號>/') || !llms.includes('/glossary/?term=<編號>') || !llms.includes('資料版本')) fail('llms.txt 內容');
 const og = await readFile(path.join(dist, 'og-default.png'));
 if (og.readUInt32BE(16) !== 1200 || og.readUInt32BE(20) !== 630) fail('og-default.png 不是 1200×630');
 if (!home.includes('og-default.png') || !home.includes('summary_large_image')) fail('首頁 og:image 或 twitter:card');
 
 const size = (await stat(path.join(dist, 'index.html'))).size + (await stat(path.join(dist, 'glossary/index.html'))).size;
 if (size > 6_000_000) throw new Error('兩個搜尋頁 HTML 異常超過 6 MB');
-process.stdout.write(`HTML ${htmlFiles.length} 檔，詞條 ${termsData.terms.length}（可索引 ${indexableCount}）\n`);
+process.stdout.write(`HTML ${htmlFiles.length} 檔，詞條 ${termsData.terms.length}（單頁 ${indexableCount}，薄詞條轉址 ${thinTerms.length}）\n`);
 process.stdout.write(`build 驗證通過：${manifest.webCommit.slice(0, 12)} + ${manifest.dataCommit.slice(0, 12)}\n`);

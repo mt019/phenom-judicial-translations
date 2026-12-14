@@ -1,6 +1,7 @@
 // DATA — 由 jirs-foreign-law 資料倉 sync（scripts/sync_canvas.py）。
 // 德國聯邦憲法法院裁判選輯第 6–18 輯的德中法學關鍵詞索引，候選工作表（非定稿辭典）。
-import { computed, defineComponent, ref } from 'vue';
+import { computed, defineComponent, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { Library, Shuffle } from 'lucide-vue-next';
 import {
   AppearanceMenu,
@@ -12,6 +13,7 @@ import {
 } from '@phenomcanvas/ui-vue';
 import data from '../data/generated/glossary.json';
 import termIndex from '../data/generated/glossary-index.json';
+import thinUses from '../data/generated/glossary-thin.json';
 import TermRow from './_jirs-glossary/TermRow';
 import { FacetFilterBar as FacetBar } from '@phenomcanvas/ui-vue';
 import ClusterView from './_jirs-glossary/ClusterView';
@@ -28,9 +30,12 @@ const TABS = [
 ];
 
 const LIST_CAP = 400;
+const termIdOf = (t) => termIndex.formToId[t.de] || null;
+// 內容單薄的詞條（thinUses 有鍵）不開單頁，用例列在該列。
+const isThin = (id) => id !== null && Object.prototype.hasOwnProperty.call(thinUses, id);
 const termHref = (t) => {
-  const id = termIndex.formToId[t.de];
-  return id ? `/glossary/${id}/` : null;
+  const id = termIdOf(t);
+  return id && !isThin(id) ? `/glossary/${id}/` : null;
 };
 
 export default defineComponent({
@@ -39,7 +44,7 @@ export default defineComponent({
   const {scale, setScale: setScale} = useFontScale();
   const [tab, setTab] = useTabParam('tab', 'search');
   const q = ref('');
-  const setQ = next => { q.value = typeof next === 'function' ? next(q.value) : next; };
+  const setQ = next => { if (termId.value) showAll(); q.value = typeof next === 'function' ? next(q.value) : next; };
   const drawn = ref(null);
   const setDrawn = next => { drawn.value = typeof next === 'function' ? next(drawn.value) : next; };
 
@@ -50,13 +55,13 @@ export default defineComponent({
   const sel = ref((() => Object.fromEntries(facets.value.map((f) => [f.key, new Set()])))());
   const setSel = next => { sel.value = typeof next === 'function' ? next(sel.value) : next; };
 
-  const toggleFacet = (key, val) => setSel((prev) => {
+  const toggleFacet = (key, val) => { if (termId.value) showAll(); setSel((prev) => {
     const next = new Set(prev[key]);
     next.has(val) ? next.delete(val) : next.add(val);
     return { ...prev, [key]: next };
-  });
-  const clearFacet = (key) => setSel((prev) => ({ ...prev, [key]: new Set() }));
-  const clearAll = () => setSel(Object.fromEntries(facets.value.map((f) => [f.key, new Set()])));
+  }); };
+  const clearFacet = (key) => { if (termId.value) showAll(); setSel((prev) => ({ ...prev, [key]: new Set() })); };
+  const clearAll = () => { if (termId.value) showAll(); setSel(Object.fromEntries(facets.value.map((f) => [f.key, new Set()]))); };
 
   // 聚落頁的「篩此類」跳回檢索：只留該軸該值，其餘清空，切到檢索頁。
   const jumpToSearch = (key, val) => {
@@ -66,7 +71,37 @@ export default defineComponent({
     setTab('search');
   };
 
+  // ?term=<編號>：只顯示該詞條的列。水合後才讀網址，伺服器端與首次渲染一律是完整列表。
+  const route = useRoute();
+  const router = useRouter();
+  const termId = ref('');
+  const openUses = shallowRef(new Set());
+  const toggleUses = (id) => {
+    const next = new Set(openUses.value);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    openUses.value = next;
+  };
+  const applyTermParam = () => {
+    const raw = route.query.term;
+    const id = (Array.isArray(raw) ? raw[0] : raw) || '';
+    if (!id || !terms.some((t) => termIdOf(t) === id)) { termId.value = ''; return; }
+    termId.value = id;
+    q.value = '';
+    setSel(Object.fromEntries(facets.value.map((f) => [f.key, new Set()])));
+    openUses.value = new Set([...openUses.value, `term-${id}`]);
+    nextTick(() => document.getElementById(`term-${id}`)?.scrollIntoView({ block: 'start' }));
+  };
+  onMounted(applyTermParam);
+  watch(() => route.query.term, () => { if (typeof window !== 'undefined') applyTermParam(); });
+  const showAll = () => {
+    termId.value = '';
+    const query = { ...route.query };
+    delete query.term;
+    router.replace({ query });
+  };
+
   const filtered = computed(() => {
+    if (termId.value) return terms.filter((t) => termIdOf(t) === termId.value);
     const needle = q.value.trim().toLowerCase();
     return terms.filter((t) => {
       if (!passFacets(t, facets.value, sel.value)) return false;
@@ -137,10 +172,30 @@ export default defineComponent({
 
           <FacetBar facets={facets.value} sel={sel.value} onToggle={toggleFacet} onClear={clearFacet} onClearAll={clearAll} />
 
-          <p class="text-token-xs tabular-nums text-ink-muted">{filtered.value.length} / {terms.length} 組</p>
+          <p class="text-token-xs tabular-nums text-ink-muted">
+            {filtered.value.length} / {terms.length} 組
+            {termId.value ? <> · <a href="/glossary/" onClick={(e) => { e.preventDefault(); showAll(); }} class="text-accent underline decoration-line underline-offset-2">顯示全部詞條</a></> : null}
+          </p>
 
           <ul>
-            {filtered.value.slice(0, LIST_CAP).map((t, i) => <TermRow key={`${t.de}-${t.zh}-${i}`} t={t} href={termHref(t)} />)}
+            {(() => {
+              const shown = new Set();
+              return filtered.value.slice(0, LIST_CAP).map((t, i) => {
+                const id = termIdOf(t);
+                const thin = isThin(id);
+                // 同一詞條有多列時，用例只掛在第一列。
+                const first = thin && !shown.has(id);
+                if (thin) shown.add(id);
+                const rowId = first ? `term-${id}` : null;
+                return (
+                  <TermRow
+                    key={`${t.de}-${t.zh}-${i}`} t={t} href={termHref(t)}
+                    rowId={rowId} uses={first ? thinUses[id] : null}
+                    open={first && openUses.value.has(rowId)} onToggle={toggleUses}
+                  />
+                );
+              });
+            })()}
           </ul>
           {filtered.value.length > LIST_CAP ? (
             <p class="pt-2 text-token-xs text-ink-faint">只顯示前 {LIST_CAP} 組；縮小篩選或輸入關鍵字以進一步篩選。</p>

@@ -51,3 +51,28 @@ validate-build 原先寫死案件數 768 與術語數 1864；新 snapshot 為 1,
 | 截圖 | engineering/screenshots-20261214/para-{desktop,mobile}-{open,closed}.png |
 
 共用層 0.7.12 沒有以 reka-ui 為底的 Collapsible；AccordionItem 是原生 button 加 aria-expanded，整段文字收合時不在 HTML 內，只在頁內 term-data JSON。
+
+## 薄詞條改在譯語表展開（資料倉 2f832bd）
+
+indexable=false 的 642 個詞條不再開單頁，用例列在 /glossary/ 該列的開關內。可索引的 1,080 個詞條單頁不變。
+
+| 項目 | 檔案 | 內容 |
+|---|---|---|
+| 精簡檔 | scripts/prepare-build.mjs | 產 glossary-thin.json：薄詞條編號對應各筆用例的顯示欄位（原句、命中範圍、篇名、譯者、輯、刊本頁、PDF、PDF 頁、是否關鍵詞表）；有 para 者取整句與 sentenceHit，否則取 snippet 與 hit；命中範圍越界即中止 |
+| 靜態輸出 | scripts/render-static.mjs | 不產薄詞條頁；_redirects 每個薄詞條兩條 301（有無尾斜線）到 /glossary/?term=編號；已作廢編號指向薄詞條時同樣轉到該列；llms.txt 網址規則同步 |
+| 大表 | src/pages/LegalGlossary.jsx、src/pages/_jirs-glossary/TermRow.jsx | 薄詞條列以 AccordionItem 顯示「用例 N 筆」，預設收合；沒有用例者不出現開關、不連頁；可索引詞條仍連單頁；同一詞條有多列時用例只掛第一列 |
+| ?term | src/pages/LegalGlossary.jsx | onMounted 與 route.query.term 的監看讀參數；只顯示該詞條各列、清掉搜尋與篩選、該列預設展開並捲到列首；搜尋、篩選操作或「顯示全部詞條」連結會清掉參數；SSR 一律輸出完整列表 |
+| 檢查 | scripts/validate-build.mjs | HTML 檔數下限為單頁數；每個詞條頁須有 h1 與敘述句原句；薄詞條不得有頁，且須有兩條指向 /glossary/?term= 的 301；轉址目標比對時去掉查詢字串；llms.txt 須含 ?term 說明 |
+
+| 驗收 | 結果 |
+|---|---|
+| npm run build | 通過；HTML 1,083 檔（1,080 詞條頁加首頁、/glossary/、404）；_redirects 含 ?term 的規則 1,284 條 |
+| npm test | 11 項全過 |
+| vue-browser | 全部 PASS |
+| glossary-thin.json | 211,434 位元組（gzip 54,888） |
+| /glossary/ 的 JS | LegalGlossary chunk 由 748,425 增為 947,905 位元組（gzip 126,234 增為 179,510）；/glossary/ 的 HTML 為 371,746 位元組 |
+| /glossary/?term=t1500 | 桌機與手機 console 錯誤 0、無橫向溢出；只有一列，預設展開且有標色；點開關收起、再點展開 |
+| /glossary/ 列內開關 | 預設收合；點開出現用例與標色，再點收起 |
+| 截圖 | engineering/screenshots-20261214/thin-{term,list}-{desktop,mobile}.png |
+
+用例收合時不在 HTML 內，只在 LegalGlossary chunk；sitemap 不含薄詞條。
