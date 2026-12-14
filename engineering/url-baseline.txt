@@ -50,6 +50,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t0071/
 https://judicial-translations.phenomcanvas.com/glossary/t0072/
 https://judicial-translations.phenomcanvas.com/glossary/t0073/
 https://judicial-translations.phenomcanvas.com/glossary/t0074/
+https://judicial-translations.phenomcanvas.com/glossary/t0075/
 https://judicial-translations.phenomcanvas.com/glossary/t0077/
 https://judicial-translations.phenomcanvas.com/glossary/t0078/
 https://judicial-translations.phenomcanvas.com/glossary/t0079/
@@ -74,6 +75,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t0102/
 https://judicial-translations.phenomcanvas.com/glossary/t0105/
 https://judicial-translations.phenomcanvas.com/glossary/t0106/
 https://judicial-translations.phenomcanvas.com/glossary/t0107/
+https://judicial-translations.phenomcanvas.com/glossary/t0108/
 https://judicial-translations.phenomcanvas.com/glossary/t0109/
 https://judicial-translations.phenomcanvas.com/glossary/t0110/
 https://judicial-translations.phenomcanvas.com/glossary/t0111/
@@ -176,6 +178,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t0262/
 https://judicial-translations.phenomcanvas.com/glossary/t0263/
 https://judicial-translations.phenomcanvas.com/glossary/t0264/
 https://judicial-translations.phenomcanvas.com/glossary/t0265/
+https://judicial-translations.phenomcanvas.com/glossary/t0266/
 https://judicial-translations.phenomcanvas.com/glossary/t0268/
 https://judicial-translations.phenomcanvas.com/glossary/t0269/
 https://judicial-translations.phenomcanvas.com/glossary/t0270/
@@ -199,6 +202,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t0293/
 https://judicial-translations.phenomcanvas.com/glossary/t0294/
 https://judicial-translations.phenomcanvas.com/glossary/t0295/
 https://judicial-translations.phenomcanvas.com/glossary/t0296/
+https://judicial-translations.phenomcanvas.com/glossary/t0297/
 https://judicial-translations.phenomcanvas.com/glossary/t0298/
 https://judicial-translations.phenomcanvas.com/glossary/t0300/
 https://judicial-translations.phenomcanvas.com/glossary/t0301/
@@ -367,6 +371,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t0580/
 https://judicial-translations.phenomcanvas.com/glossary/t0581/
 https://judicial-translations.phenomcanvas.com/glossary/t0583/
 https://judicial-translations.phenomcanvas.com/glossary/t0586/
+https://judicial-translations.phenomcanvas.com/glossary/t0587/
 https://judicial-translations.phenomcanvas.com/glossary/t0589/
 https://judicial-translations.phenomcanvas.com/glossary/t0591/
 https://judicial-translations.phenomcanvas.com/glossary/t0592/
@@ -427,7 +432,9 @@ https://judicial-translations.phenomcanvas.com/glossary/t0667/
 https://judicial-translations.phenomcanvas.com/glossary/t0668/
 https://judicial-translations.phenomcanvas.com/glossary/t0669/
 https://judicial-translations.phenomcanvas.com/glossary/t0670/
+https://judicial-translations.phenomcanvas.com/glossary/t0672/
 https://judicial-translations.phenomcanvas.com/glossary/t0674/
+https://judicial-translations.phenomcanvas.com/glossary/t0676/
 https://judicial-translations.phenomcanvas.com/glossary/t0678/
 https://judicial-translations.phenomcanvas.com/glossary/t0683/
 https://judicial-translations.phenomcanvas.com/glossary/t0684/
@@ -450,6 +457,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t0716/
 https://judicial-translations.phenomcanvas.com/glossary/t0718/
 https://judicial-translations.phenomcanvas.com/glossary/t0720/
 https://judicial-translations.phenomcanvas.com/glossary/t0721/
+https://judicial-translations.phenomcanvas.com/glossary/t0722/
 https://judicial-translations.phenomcanvas.com/glossary/t0726/
 https://judicial-translations.phenomcanvas.com/glossary/t0729/
 https://judicial-translations.phenomcanvas.com/glossary/t0730/
@@ -595,6 +603,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t0946/
 https://judicial-translations.phenomcanvas.com/glossary/t0947/
 https://judicial-translations.phenomcanvas.com/glossary/t0948/
 https://judicial-translations.phenomcanvas.com/glossary/t0949/
+https://judicial-translations.phenomcanvas.com/glossary/t0950/
 https://judicial-translations.phenomcanvas.com/glossary/t0951/
 https://judicial-translations.phenomcanvas.com/glossary/t0952/
 https://judicial-translations.phenomcanvas.com/glossary/t0956/
@@ -626,6 +635,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t0989/
 https://judicial-translations.phenomcanvas.com/glossary/t0990/
 https://judicial-translations.phenomcanvas.com/glossary/t0991/
 https://judicial-translations.phenomcanvas.com/glossary/t0992/
+https://judicial-translations.phenomcanvas.com/glossary/t0993/
 https://judicial-translations.phenomcanvas.com/glossary/t0994/
 https://judicial-translations.phenomcanvas.com/glossary/t0995/
 https://judicial-translations.phenomcanvas.com/glossary/t0996/
@@ -635,6 +645,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t0999/
 https://judicial-translations.phenomcanvas.com/glossary/t1000/
 https://judicial-translations.phenomcanvas.com/glossary/t1002/
 https://judicial-translations.phenomcanvas.com/glossary/t1003/
+https://judicial-translations.phenomcanvas.com/glossary/t1004/
 https://judicial-translations.phenomcanvas.com/glossary/t1006/
 https://judicial-translations.phenomcanvas.com/glossary/t1008/
 https://judicial-translations.phenomcanvas.com/glossary/t1009/
@@ -725,6 +736,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t1133/
 https://judicial-translations.phenomcanvas.com/glossary/t1135/
 https://judicial-translations.phenomcanvas.com/glossary/t1136/
 https://judicial-translations.phenomcanvas.com/glossary/t1137/
+https://judicial-translations.phenomcanvas.com/glossary/t1141/
 https://judicial-translations.phenomcanvas.com/glossary/t1146/
 https://judicial-translations.phenomcanvas.com/glossary/t1147/
 https://judicial-translations.phenomcanvas.com/glossary/t1149/
@@ -762,6 +774,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t1190/
 https://judicial-translations.phenomcanvas.com/glossary/t1193/
 https://judicial-translations.phenomcanvas.com/glossary/t1194/
 https://judicial-translations.phenomcanvas.com/glossary/t1195/
+https://judicial-translations.phenomcanvas.com/glossary/t1196/
 https://judicial-translations.phenomcanvas.com/glossary/t1197/
 https://judicial-translations.phenomcanvas.com/glossary/t1200/
 https://judicial-translations.phenomcanvas.com/glossary/t1201/
@@ -792,6 +805,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t1237/
 https://judicial-translations.phenomcanvas.com/glossary/t1239/
 https://judicial-translations.phenomcanvas.com/glossary/t1243/
 https://judicial-translations.phenomcanvas.com/glossary/t1244/
+https://judicial-translations.phenomcanvas.com/glossary/t1245/
 https://judicial-translations.phenomcanvas.com/glossary/t1247/
 https://judicial-translations.phenomcanvas.com/glossary/t1248/
 https://judicial-translations.phenomcanvas.com/glossary/t1251/
@@ -832,6 +846,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t1308/
 https://judicial-translations.phenomcanvas.com/glossary/t1309/
 https://judicial-translations.phenomcanvas.com/glossary/t1315/
 https://judicial-translations.phenomcanvas.com/glossary/t1316/
+https://judicial-translations.phenomcanvas.com/glossary/t1317/
 https://judicial-translations.phenomcanvas.com/glossary/t1320/
 https://judicial-translations.phenomcanvas.com/glossary/t1321/
 https://judicial-translations.phenomcanvas.com/glossary/t1323/
@@ -853,6 +868,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t1341/
 https://judicial-translations.phenomcanvas.com/glossary/t1342/
 https://judicial-translations.phenomcanvas.com/glossary/t1344/
 https://judicial-translations.phenomcanvas.com/glossary/t1345/
+https://judicial-translations.phenomcanvas.com/glossary/t1348/
 https://judicial-translations.phenomcanvas.com/glossary/t1350/
 https://judicial-translations.phenomcanvas.com/glossary/t1351/
 https://judicial-translations.phenomcanvas.com/glossary/t1352/
@@ -905,6 +921,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t1430/
 https://judicial-translations.phenomcanvas.com/glossary/t1431/
 https://judicial-translations.phenomcanvas.com/glossary/t1432/
 https://judicial-translations.phenomcanvas.com/glossary/t1433/
+https://judicial-translations.phenomcanvas.com/glossary/t1435/
 https://judicial-translations.phenomcanvas.com/glossary/t1436/
 https://judicial-translations.phenomcanvas.com/glossary/t1437/
 https://judicial-translations.phenomcanvas.com/glossary/t1443/
@@ -962,6 +979,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t1529/
 https://judicial-translations.phenomcanvas.com/glossary/t1531/
 https://judicial-translations.phenomcanvas.com/glossary/t1532/
 https://judicial-translations.phenomcanvas.com/glossary/t1534/
+https://judicial-translations.phenomcanvas.com/glossary/t1536/
 https://judicial-translations.phenomcanvas.com/glossary/t1537/
 https://judicial-translations.phenomcanvas.com/glossary/t1539/
 https://judicial-translations.phenomcanvas.com/glossary/t1540/
@@ -970,6 +988,7 @@ https://judicial-translations.phenomcanvas.com/glossary/t1545/
 https://judicial-translations.phenomcanvas.com/glossary/t1547/
 https://judicial-translations.phenomcanvas.com/glossary/t1548/
 https://judicial-translations.phenomcanvas.com/glossary/t1549/
+https://judicial-translations.phenomcanvas.com/glossary/t1551/
 https://judicial-translations.phenomcanvas.com/glossary/t1553/
 https://judicial-translations.phenomcanvas.com/glossary/t1554/
 https://judicial-translations.phenomcanvas.com/glossary/t1555/
