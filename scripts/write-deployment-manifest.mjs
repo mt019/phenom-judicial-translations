@@ -20,7 +20,8 @@ const deployment = {
   frameworkVersion: '3.5.44',
   viteVersion: '8.3.5',
   uiPackage: '@phenomcanvas/ui-vue',
-  uiVersion: '0.3.0',
+  // 讀實際安裝的版本：部署時 ui-vue 由 ops 跟版改寫，寫死的字串會與實際建置不符。
+  uiVersion: JSON.parse(await readFile(path.join(repo, 'node_modules/@phenomcanvas/ui-vue/package.json'), 'utf8')).version,
   hostname: 'judicial-translations.phenomcanvas.com',
   webRepository: 'mt019/phenom-judicial-translations',
   webCommit,
