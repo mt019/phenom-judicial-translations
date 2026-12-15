@@ -8,10 +8,9 @@ export function letterOf(de) {
 }
 
 const firstZh = (term) => term.translations[0]?.zh ?? '';
-const hasPage = (term) => term.indexable !== false;
 
-// 回傳 (term) => { letter, letterTerms: [{id, de, zh, page}], prev, next }。
-// prev、next 為全表中前後最近的有單頁詞條 {id, de, zh}，跨字母照樣相接；沒有則為 null。
+// 回傳 (term) => { letter, letterTerms: [{id, de, zh}], prev, next }。
+// 每個詞條各有單頁；prev、next 為全表中前後相鄰的詞條 {id, de, zh}，跨字母照樣相接；沒有則為 null。
 const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
 
 // 全表的字母序；譯語表之外的詞條單頁、流的清單與分段 JSON 都用這同一個排序。
@@ -25,16 +24,14 @@ export function createTermNav(source) {
   terms.forEach((t) => {
     const letter = letterOf(t.de);
     if (!byLetter.has(letter)) byLetter.set(letter, []);
-    byLetter.get(letter).push({ id: t.id, de: t.de, zh: firstZh(t), page: hasPage(t) });
+    byLetter.get(letter).push({ id: t.id, de: t.de, zh: firstZh(t) });
   });
   const index = new Map(terms.map((t, i) => [t.id, i]));
   const brief = (t) => ({ id: t.id, de: t.de, zh: firstZh(t) });
   return (term) => {
     const at = index.get(term.id);
-    let prev = null;
-    let next = null;
-    for (let i = at - 1; i >= 0; i--) if (hasPage(terms[i])) { prev = brief(terms[i]); break; }
-    for (let i = at + 1; i < terms.length; i++) if (hasPage(terms[i])) { next = brief(terms[i]); break; }
+    const prev = at > 0 ? brief(terms[at - 1]) : null;
+    const next = at < terms.length - 1 ? brief(terms[at + 1]) : null;
     const letter = letterOf(term.de);
     return { letter, letterTerms: byLetter.get(letter) ?? [], prev, next };
   };

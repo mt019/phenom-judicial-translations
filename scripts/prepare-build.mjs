@@ -64,25 +64,5 @@ for (const term of termsData.terms) {
   for (const form of [term.de, ...(term.forms || [])]) if (form && !(form in formToId)) formToId[form] = term.id;
 }
 await writeFile(path.join(target, 'glossary-index.json'), JSON.stringify({ formToId }));
-// 內容單薄的詞條（indexable=false）不開單頁，用例直接顯示在 /glossary/ 的該列。
-// 精簡檔只含這些詞條的編號與每筆用例的顯示欄位：s 原句、h 命中範圍、t 篇名、r 譯者、v 輯、p 刊本頁、f PDF、g PDF 頁、k 為關鍵詞表。
-const thin = {};
-for (const term of termsData.terms) {
-  if (term.indexable !== false) continue;
-  const ordered = [...term.occurrences.filter((o) => o.narrative), ...term.occurrences.filter((o) => !o.narrative)];
-  thin[term.id] = ordered.map((o) => {
-    const full = Boolean(o.para && o.sentence && o.sentenceHit);
-    const s = full ? o.sentence : o.snippet;
-    const h = full ? o.sentenceHit : o.hit;
-    if (!Array.isArray(h) || h[0] < 0 || h[1] > s.length || h[0] >= h[1]) throw new Error(`詞條 ${term.id} 的命中範圍超出原句`);
-    const row = { s, h, t: o.title, v: o.volume, p: o.printedPage, f: o.pdf, g: o.pdfPage };
-    const r = (o.translator || []).filter(Boolean).join('、');
-    if (r) row.r = r;
-    if (!o.narrative) row.k = 1;
-    return row;
-  });
-}
-await writeFile(path.join(target, 'glossary-thin.json'), JSON.stringify(thin));
-process.stdout.write(`thin terms: ${Object.keys(thin).length}\n`);
 process.stdout.write(`terms source: ${termsSource === termsInSnapshot ? 'snapshot' : 'fixture'} (${termsData.terms.length})\n`);
 process.stdout.write(`prepared foreignlaw data ${manifest.dataCommit.slice(0, 12)}\n`);

@@ -56,7 +56,7 @@ const fail = (msg) => { throw new Error(`build 驗證失敗：${msg}`); };
 if (manifest.counts.glossaryTermPages !== undefined && manifest.counts.glossaryTermPages !== termsData.terms.length) fail(`詞條數 ${termsData.terms.length} 與 manifest ${manifest.counts.glossaryTermPages} 不符`);
 const pageTerms = termsData.terms.filter((t) => t.indexable !== false);
 const thinTerms = termsData.terms.filter((t) => t.indexable === false);
-if (htmlFiles.length < pageTerms.length + 3) fail(`HTML 檔數 ${htmlFiles.length} 少於預期 ${pageTerms.length + 3}`);
+if (htmlFiles.length < termsData.terms.length + 3) fail(`HTML 檔數 ${htmlFiles.length} 少於預期 ${termsData.terms.length + 3}`);
 const ORIGIN = 'https://judicial-translations.phenomcanvas.com';
 let indexableCount = 0;
 for (const f of htmlFiles) {
@@ -66,21 +66,15 @@ for (const f of htmlFiles) {
   if (!title) fail(`${rel} 沒有 title`);
   if (/Phenom/i.test(title) || /og:(title|site_name)" content="[^"]*Phenom/i.test(html)) fail(`${rel} 的 title 或 og 含「Phenom」`);
 }
-const redirectLines = (await read('_redirects')).split('\n').filter(Boolean);
-for (const term of thinTerms) {
-  const rel = `glossary/${term.id}/index.html`;
-  if (existsSync(path.join(dist, rel))) fail(`薄詞條不應有單頁 ${rel}`);
-  for (const from of [`/glossary/${term.id}`, `/glossary/${term.id}/`]) {
-    if (!redirectLines.includes(`${from} /glossary/?term=${term.id} 301`)) fail(`薄詞條缺轉址規則 ${from}`);
-  }
-}
-for (const term of pageTerms) {
+for (const term of termsData.terms) {
   const rel = `glossary/${term.id}/index.html`;
   if (!existsSync(path.join(dist, rel))) fail(`缺詞條頁 ${rel}`);
+  const thin = term.indexable === false;
   const html = await read(rel);
   const h1 = ((html.match(/<h1[^>]*>([^<]+)<\/h1>/) || [])[1] || '').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
   if (h1 !== term.de) fail(`${rel} 缺 h1 或 h1 不是德文代表形`);
-  if (!term.occurrences.some((o) => o.narrative)) fail(`${rel} 沒有敘述句原句`);
+  if (!thin && !term.occurrences.some((o) => o.narrative)) fail(`${rel} 沒有敘述句原句`);
+  if (html.includes('無單頁')) fail(`${rel} 仍有「無單頁」標示`);
   if (term.occurrences.length && !/<ol[^>]*>(?:<!--[\s\S]*?-->|\s)*<li/.test(html)) fail(`${rel} 沒有原句`);
   if (!html.includes(`<link rel="canonical" href="${ORIGIN}/glossary/${term.id}/">`)) fail(`${rel} canonical`);
   if (!html.includes('"@type":"DefinedTerm"')) fail(`${rel} 缺 DefinedTerm`);
@@ -94,8 +88,12 @@ for (const term of pageTerms) {
     if (!o.hit || o.hit[0] < 0 || o.hit[1] > o.snippet.length || o.hit[0] >= o.hit[1]) fail(`${rel} hit 範圍超出原句`);
   }
   const robots = (html.match(/<meta name="robots" content="([^"]*)"/) || [])[1] || '';
-  indexableCount += 1;
-  if (/noindex/.test(robots)) fail(`${rel} 不應 noindex`);
+  if (thin) {
+    if (robots !== 'noindex,follow') fail(`${rel} 應為 noindex,follow，實為 ${robots}`);
+  } else {
+    indexableCount += 1;
+    if (/noindex/.test(robots)) fail(`${rel} 不應 noindex`);
+  }
 }
 // ---- 閱讀流：清單、分段 JSON 與單頁的初始輸出 ----
 {
@@ -123,7 +121,7 @@ for (const term of pageTerms) {
   }
   if (segmentTerms !== sorted.length) fail('分段詞條總數與詞條數不符');
   // 單頁：目前詞完整、前後各 SSR_NEIGHBORS 項在 HTML 裡有標題，各字母有群組標題，沒有 JavaScript 時有上下條。
-  for (const term of pageTerms) {
+  for (const term of termsData.terms) {
     const rel = `glossary/${term.id}/index.html`;
     const html = await read(rel);
     const at = sorted.findIndex((t) => t.id === term.id);
@@ -147,12 +145,16 @@ const locToFile = (loc) => {
 for (const name of ['sitemap.xml', 'sitemap-0.xml']) {
   const xml = await read(name);
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  if (locs.length < indexableCount + 2) fail(`${name} 網址數 ${locs.length} 少於可索引頁 ${indexableCount + 2}`);
   for (const loc of locs) {
     if (!loc.startsWith(ORIGIN)) fail(`${name} 網址不在站內：${loc}`);
     if (!existsSync(locToFile(loc))) fail(`${name} 的 ${loc} 在 dist 找不到檔`);
   }
-  for (const term of termsData.terms) if (term.indexable === false && xml.includes(`/glossary/${term.id}/`)) fail(`${name} 含 noindex 頁 ${term.id}`);
+  for (const term of termsData.terms) {
+    const inSitemap = locs.includes(`${ORIGIN}/glossary/${term.id}/`);
+    if (term.indexable === false && inSitemap) fail(`${name} 含 noindex 頁 ${term.id}`);
+    if (term.indexable !== false && !inSitemap) fail(`${name} 缺可索引頁 ${term.id}`);
+  }
+  if (locs.length !== indexableCount + 2) fail(`${name} 網址數 ${locs.length} 與可索引頁加兩個索引頁 ${indexableCount + 2} 不符`);
   if (!/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(xml)) fail(`${name} 缺 lastmod`);
 }
 if (!(await read('sitemap-index.xml')).includes('/sitemap-0.xml')) fail('sitemap-index 未指向 sitemap-0');
@@ -164,6 +166,7 @@ for (const line of (await read('_redirects')).split('\n').filter(Boolean)) {
   const target = to.split('?')[0].endsWith('/') ? `${to.split('?')[0]}index.html` : to.split('?')[0];
   if (!existsSync(path.join(dist, target))) fail(`_redirects 目標不存在：${line}`);
   if (existsSync(path.join(dist, from.replace(/\/?$/, '/'), 'index.html'))) fail(`_redirects 來源編號仍有頁面：${line}`);
+  if (to.includes('?term=')) fail(`_redirects 不應再轉到譯語表列：${line}`);
 }
 // 網址延續：baseline 內每個網址，dist 沒有對應檔就必須有轉址規則。
 const baselinePath = path.join(repo, 'engineering/url-baseline.txt');
@@ -181,12 +184,20 @@ if (!existsSync(baselinePath)) {
   process.stdout.write(`網址延續檢查：baseline ${baseline.length} 個網址\n`);
 }
 const llms = await read('llms.txt');
-if (!llms.startsWith('# 外國法裁判中譯索引') || !llms.includes('/glossary/<編號>/') || !llms.includes('/glossary/?term=<編號>') || !llms.includes('資料版本')) fail('llms.txt 內容');
+if (!llms.startsWith('# 外國法裁判中譯索引') || !llms.includes('/glossary/<編號>/') || !llms.includes('資料版本')) fail('llms.txt 內容');
 const og = await readFile(path.join(dist, 'og-default.png'));
 if (og.readUInt32BE(16) !== 1200 || og.readUInt32BE(20) !== 630) fail('og-default.png 不是 1200×630');
 if (!home.includes('og-default.png') || !home.includes('summary_large_image')) fail('首頁 og:image 或 twitter:card');
 
 const size = (await stat(path.join(dist, 'index.html'))).size + (await stat(path.join(dist, 'glossary/index.html'))).size;
 if (size > 6_000_000) throw new Error('兩個搜尋頁 HTML 異常超過 6 MB');
-process.stdout.write(`HTML ${htmlFiles.length} 檔，詞條 ${termsData.terms.length}（單頁 ${indexableCount}，薄詞條轉址 ${thinTerms.length}）\n`);
+process.stdout.write(`HTML ${htmlFiles.length} 檔，詞條 ${termsData.terms.length}（單頁 ${termsData.terms.length}，可索引 ${indexableCount}，noindex ${thinTerms.length}）\n`);
+// 體積：部署上限 100 MB（ops 檢查 artifact content bytes），本站自訂上限 80 MB（十進位）。
+let distBytes = 0;
+for (const f of await walk(dist)) distBytes += (await stat(f)).size;
+const htmlSizes = await Promise.all(htmlFiles.map(async (f) => (await stat(f)).size));
+htmlSizes.sort((a, b) => a - b);
+const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
+process.stdout.write(`dist ${distBytes} bytes（${(distBytes / 1048576).toFixed(1)} MiB），HTML 中位數 ${kb(htmlSizes[Math.floor(htmlSizes.length / 2)])}，最大 ${kb(htmlSizes[htmlSizes.length - 1])}\n`);
+if (distBytes > 80_000_000) fail(`dist ${distBytes} bytes 超過 80 MB（80,000,000 位元組）上限`);
 process.stdout.write(`build 驗證通過：${manifest.webCommit.slice(0, 12)} + ${manifest.dataCommit.slice(0, 12)}\n`);

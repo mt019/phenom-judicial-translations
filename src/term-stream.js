@@ -32,9 +32,9 @@ export function slimTerm(term) {
 
 const firstZh = (t) => t.translations[0]?.zh ?? '';
 
-// 清單列：[編號, 德文, 首個中譯, 用例筆數, 有單頁(1/0)]，依德文字母序。
+// 清單列：[編號, 德文, 首個中譯, 用例筆數]，依德文字母序。每個詞條各有單頁。
 export function buildIndex(terms) {
-  return sortTerms(terms).map((t) => [t.id, t.de, firstZh(t), t.occurrencesTotal ?? t.occurrences.length, t.indexable === false ? 0 : 1]);
+  return sortTerms(terms).map((t) => [t.id, t.de, firstZh(t), t.occurrencesTotal ?? t.occurrences.length]);
 }
 
 // 每個字母一段：{ letter, terms: {id: slimTerm}, paragraphs: {段落編號: 全文} }。段落在段內只存一份。
@@ -76,7 +76,7 @@ export const SSR_NEIGHBORS = 3;
 // 讓伺服器端與水合時的第一次渲染只涉及這幾項；其餘按字母分段。
 export function buildItems(rows, initialId) {
   const at = rows.findIndex((r) => r[0] === initialId);
-  return rows.map(([id, de, zh, n, page], i) => {
+  return rows.map(([id, de, zh, n], i) => {
     const letter = letterOf(de);
     const near = at >= 0 && Math.abs(i - at) <= SSR_NEIGHBORS;
     return {
@@ -86,11 +86,24 @@ export function buildItems(rows, initialId) {
       n,
       group: letter,
       segment: near ? `item:${id}` : letter,
-      href: page ? `/glossary/${id}/` : undefined,
+      href: `/glossary/${id}/`,
       level: 3,
       estimate: estimateOf(n),
     };
   });
+}
+
+// 左欄詞表在伺服器端與水合第一次渲染時的清單：只留目前詞所在字母，且只取目前詞前後各 radius 項。
+// 每個字母標題帶一個箭頭圖示約 560 位元組，24 個字母合計約 13 KB，乘上 1,722 頁超過部署上限，
+// 所以其餘字母在掛載後才與完整清單一起出現。
+export const NAV_WINDOW = 10;
+export function windowTreeItems(treeItems, activeId, groupOf, radius = NAV_WINDOW) {
+  const at = treeItems.findIndex((it) => it.id === activeId);
+  if (at < 0) return treeItems;
+  const group = groupOf(treeItems[at]);
+  const same = treeItems.filter((it) => groupOf(it) === group);
+  const pos = same.findIndex((it) => it.id === activeId);
+  return same.slice(Math.max(0, pos - radius), pos + radius + 1);
 }
 
 // loadSegment：fetchLetter(letter) 回傳該字母的段內容（JSON 原樣）。同一字母只取一次。

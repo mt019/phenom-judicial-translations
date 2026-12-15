@@ -2,10 +2,10 @@
 // 每個詞呈現一個德文詞、各中譯，以及譯文中實際用到這個詞的原句。
 // 目前詞的完整內容與前後各 3 項的清單由伺服器端輸出（SSR 時由 render 注入，水合時取自頁內 JSON 與共用清單），
 // 其餘各項按字母分段載入。
-import { computed, defineComponent, inject, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { computed, defineComponent, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { AccordionItem, ArticleLayout, ArticlePager, BookTree, ReadingStream, RunningHead, SiteHeader, useFontScale } from '@phenomcanvas/ui-vue';
 import { variantForms } from '../site-seo.js';
-import { buildItems, createSegmentLoader, letterLabel } from '../term-stream.js';
+import { buildItems, createSegmentLoader, letterLabel, windowTreeItems } from '../term-stream.js';
 
 const MARK_STYLE = 'background:var(--tone-rose-bg);color:inherit;padding:0 .12em;border-radius:2px';
 
@@ -72,7 +72,7 @@ const Occurrence = defineComponent({
   },
 });
 
-const termHref = (id, page) => (page ? `/glossary/${id}/` : `/glossary/?term=${id}`);
+const termHref = (id) => `/glossary/${id}/`;
 const linkClass = 'text-accent underline decoration-line underline-offset-2';
 // 德文複合詞可長到 39 個字元：窄螢幕縮一級字，並標 lang="de" 讓瀏覽器依德文規則斷字。
 const TITLE_CLASS = 'font-display text-token-xl leading-tight hyphens-auto sm:text-token-2xl lg:text-token-3xl';
@@ -174,7 +174,7 @@ function TermEntry({ term, initial }) {
               <ul class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-token-sm">
                 {items.map((r) => (
                   <li key={r.id} class="min-w-0">
-                    <a href={termHref(r.id, r.page)} class={linkClass}>{r.de}</a>
+                    <a href={termHref(r.id)} class={linkClass}>{r.de}</a>
                     {r.zh ? <span class="ml-1.5 text-token-xs text-ink-muted">{r.zh}</span> : null}
                   </li>
                 ))}
@@ -207,12 +207,11 @@ function TermBrief({ item, state, retry }) {
   return (
     <div class="border-b border-line-soft pb-6 pt-8" data-term-brief>
       <h3 lang="de" class="font-display text-token-xl leading-tight hyphens-auto" data-stream-heading>
-        {item.href ? <a href={item.href} class="hover:text-accent">{item.label}</a> : item.label}
+        <a href={item.href} class="hover:text-accent">{item.label}</a>
       </h3>
       <p class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-token-sm text-ink-muted">
         {item.zh ? <span class="text-token-base text-ink">{item.zh}</span> : null}
         <span class="tabular-nums">{item.n} 筆用例</span>
-        {item.href ? null : <span class="text-ink-faint">無單頁</span>}
       </p>
       {state === 'error' ? (
         <p class="mt-2 text-token-sm text-ink-muted">載入失敗。<button type="button" class="text-accent underline" onClick={retry}>重試</button></p>
@@ -259,7 +258,6 @@ function holdPosition(id) {
 }
 
 const TERM_PATH = /^\/glossary\/(t\d+)\/?$/;
-const TERM_ROW = /^\/glossary\/\?term=(t\d+)$/;
 
 export default defineComponent({
   name: 'TermPage',
@@ -284,24 +282,38 @@ export default defineComponent({
     const rows = stream.index;
     const items = buildItems(rows, stream.id);
     const itemById = new Map(items.map((it) => [it.id, it]));
-    const treeItems = items.map((it) => ({
+    const fullTree = items.map((it) => ({
       id: it.id,
       title: it.label,
-      // 沒有單頁的詞，沒有 JavaScript 時連到譯語表該列；有 JavaScript 時在流內捲到該處。
-      href: it.href ?? termHref(it.id, false),
+      href: it.href,
       group: letterLabel(it.group),
-      badge: it.href ? undefined : '無單頁',
       hint: it.zh || undefined,
     }));
+    // 伺服器端與水合的第一次渲染只輸出目前詞前後的項目，掛載後才換成完整清單（兩端第一次渲染同一份）。
+    const windowTree = windowTreeItems(fullTree, stream.id, (it) => it.group);
+    const treeItems = computed(() => (mounted.value ? fullTree : windowTree));
+    // 完整清單換入後，左欄的目前項位置改變，重新置中。
+    const recenterNav = () => {
+      const target = document.querySelector('nav[aria-label="德文詞條"] [data-leaf-active]');
+      if (!target) return;
+      let box = target.parentElement;
+      while (box && box.scrollHeight <= box.clientHeight) box = box.parentElement;
+      if (!box || box === document.body || box === document.documentElement) return;
+      const wanted = Math.max(0, target.offsetTop - box.clientHeight / 2);
+      if (Math.abs(box.scrollTop - wanted) > 8) box.scrollTop = wanted;
+    };
+    watch(mounted, (on) => { if (on) nextTick(recenterNav); });
     const loadSegment = createSegmentLoader(rows, stream.fetchLetter);
     const peekSegment = (key) => (key === `item:${stream.id}` ? { [stream.id]: stream.term } : null);
 
-    // 連結 #tNNNN（薄詞條的錨點）在載入時直接定位到該項；伺服器端與水合的第一次渲染都以單頁詞為中心，
+    // 舊連結 /glossary/tNNNN/#tMMMM 在載入時直接定位到 tMMMM；伺服器端與水合的第一次渲染都以單頁詞為中心，
     // 所以只改 initialId（起點捲動），不改 ssr.around。
     const hashId = typeof window !== 'undefined' ? decodeURIComponent(location.hash.slice(1)) : '';
     const initialId = itemById.has(hashId) ? hashId : stream.id;
 
     holdFrom(initialId);
+    // 以舊錨點進入時，網址換成該詞的單頁路徑。
+    if (initialId !== stream.id) onMounted(() => history.replaceState(history.state, '', itemById.get(initialId).href));
     const streamRef = shallowRef(null);
     const activeId = ref(stream.id);
     const loaded = shallowRef(new Map([[stream.id, stream.term]]));
@@ -311,12 +323,8 @@ export default defineComponent({
       loaded.value = next;
     };
 
-    // 捲動時回寫網址：有單頁的詞換成該詞的單頁路徑；沒有單頁的詞留在目前路徑加 #編號。
-    let basePath = null;
-    const syncUrl = (item) => {
-      if (item.href) { basePath = item.href; return item.href; }
-      return `${basePath ?? location.pathname}#${item.id}`;
-    };
+    // 捲動時回寫網址：一律換成該詞的單頁路徑。
+    const syncUrl = (item) => item.href;
     // 左欄點選：在流內捲到該項，到位後回寫網址（捲動期間 ReadingStream 不寫網址）。
     const selectTerm = async (id) => {
       await streamRef.value?.scrollTo(id);
@@ -332,7 +340,7 @@ export default defineComponent({
     onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange));
     const resolveAnchor = (raw) => (itemById.has(raw) ? raw : null);
     const interceptLink = (href) => {
-      const m = href.match(TERM_PATH) || href.match(TERM_ROW);
+      const m = href.match(TERM_PATH);
       return m && itemById.has(m[1]) ? m[1] : null;
     };
 
@@ -341,7 +349,7 @@ export default defineComponent({
       return item ? [{ label: letterLabel(item.group) }, { label: item.label }] : [{ label: '詞條' }];
     });
     const toc = computed(() => tocOf(loaded.value.get(activeId.value)));
-    const pagerItem = (t, label) => (t ? { href: termHref(t.id, true), title: t.zh ? `${t.de}（${t.zh}）` : t.de, label } : null);
+    const pagerItem = (t, label) => (t ? { href: termHref(t.id), title: t.zh ? `${t.de}（${t.zh}）` : t.de, label } : null);
 
     return () => (
       <main
@@ -359,7 +367,7 @@ export default defineComponent({
           navBrand={<SiteLinks />}
           nav={(
             <BookTree
-              items={treeItems}
+              items={treeItems.value}
               activeId={activeId.value}
               label="德文詞條"
               searchPlaceholder="搜尋德文詞…"
@@ -390,6 +398,7 @@ export default defineComponent({
             v-slots={{
               item: ({ item, data }) => <TermEntry term={data} initial={item.id === stream.id} />,
               skeleton: ({ item, state, retry }) => <TermBrief item={item} state={state} retry={retry} />,
+              'group-head': ({ group }) => (group ? <h2 id={`group-${group}`} data-stream-group class="stream-group">{group}</h2> : null),
             }}
           />
           {mounted.value ? null : (

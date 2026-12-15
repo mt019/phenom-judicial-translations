@@ -1,3 +1,10 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* 閱讀流的字母標題：與 ReadingStream 預設標題同一組樣式，收成單一類別以縮短每頁 HTML。 */
+@layer components {
+  .stream-group {
+    @apply mb-3 mt-10 scroll-mt-24 border-b border-line-soft pb-1 text-token-lg font-bold text-ink lg:scroll-mt-28;
+  }
+}

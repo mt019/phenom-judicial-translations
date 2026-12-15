@@ -1,6 +1,6 @@
 // DATA — 由 jirs-foreign-law 資料倉 sync（scripts/sync_canvas.py）。
 // 德國聯邦憲法法院裁判選輯第 6–18 輯的德中法學關鍵詞索引，候選工作表（非定稿辭典）。
-import { computed, defineComponent, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, defineComponent, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Library, Shuffle } from 'lucide-vue-next';
 import {
@@ -13,7 +13,6 @@ import {
 } from '@phenomcanvas/ui-vue';
 import data from '../data/generated/glossary.json';
 import termIndex from '../data/generated/glossary-index.json';
-import thinUses from '../data/generated/glossary-thin.json';
 import TermRow from './_jirs-glossary/TermRow';
 import { FacetFilterBar as FacetBar } from '@phenomcanvas/ui-vue';
 import ClusterView from './_jirs-glossary/ClusterView';
@@ -31,11 +30,10 @@ const TABS = [
 
 const LIST_CAP = 400;
 const termIdOf = (t) => termIndex.formToId[t.de] || null;
-// 內容單薄的詞條（thinUses 有鍵）不開單頁，用例列在該列。
-const isThin = (id) => id !== null && Object.prototype.hasOwnProperty.call(thinUses, id);
+// 每個詞條各有單頁。
 const termHref = (t) => {
   const id = termIdOf(t);
-  return id && !isThin(id) ? `/glossary/${id}/` : null;
+  return id ? `/glossary/${id}/` : null;
 };
 
 export default defineComponent({
@@ -75,12 +73,6 @@ export default defineComponent({
   const route = useRoute();
   const router = useRouter();
   const termId = ref('');
-  const openUses = shallowRef(new Set());
-  const toggleUses = (id) => {
-    const next = new Set(openUses.value);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    openUses.value = next;
-  };
   const applyTermParam = () => {
     const raw = route.query.term;
     const id = (Array.isArray(raw) ? raw[0] : raw) || '';
@@ -88,8 +80,6 @@ export default defineComponent({
     termId.value = id;
     q.value = '';
     setSel(Object.fromEntries(facets.value.map((f) => [f.key, new Set()])));
-    openUses.value = new Set([...openUses.value, `term-${id}`]);
-    nextTick(() => document.getElementById(`term-${id}`)?.scrollIntoView({ block: 'start' }));
   };
   onMounted(applyTermParam);
   watch(() => route.query.term, () => { if (typeof window !== 'undefined') applyTermParam(); });
@@ -178,24 +168,9 @@ export default defineComponent({
           </p>
 
           <ul>
-            {(() => {
-              const shown = new Set();
-              return filtered.value.slice(0, LIST_CAP).map((t, i) => {
-                const id = termIdOf(t);
-                const thin = isThin(id);
-                // 同一詞條有多列時，用例只掛在第一列。
-                const first = thin && !shown.has(id);
-                if (thin) shown.add(id);
-                const rowId = first ? `term-${id}` : null;
-                return (
-                  <TermRow
-                    key={`${t.de}-${t.zh}-${i}`} t={t} href={termHref(t)}
-                    rowId={rowId} uses={first ? thinUses[id] : null}
-                    open={first && openUses.value.has(rowId)} onToggle={toggleUses}
-                  />
-                );
-              });
-            })()}
+            {filtered.value.slice(0, LIST_CAP).map((t, i) => (
+              <TermRow key={`${t.de}-${t.zh}-${i}`} t={t} href={termHref(t)} />
+            ))}
           </ul>
           {filtered.value.length > LIST_CAP ? (
             <p class="pt-2 text-token-xs text-ink-faint">只顯示前 {LIST_CAP} 組；縮小篩選或輸入關鍵字以進一步篩選。</p>
