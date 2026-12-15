@@ -13,7 +13,26 @@
 // 各站的雜湊資產靠 _headers 設 immutable，兩者都有 smoke 在驗）。
 const INDEXABLE = /^(?:text\/html|application\/xhtml\+xml|application\/pdf)\b/;
 
+// 詞條網址是德文詞（/glossary/Abwägung/），檔名為 NFC。拆開寫的 NFD（a 加 U+0308）在 Cloudflare 回 404
+// （2026-12-15 預覽實測；本機 APFS 查檔不分兩者，測不出來），從 macOS 檔名或部分工具複製的網址就是這種寫法。
+// 路徑解碼後不是 NFC 就 301 到 NFC。
+function nfcRedirect(request) {
+  const url = new URL(request.url);
+  let path;
+  try {
+    path = decodeURIComponent(url.pathname);
+  } catch {
+    return null;
+  }
+  const nfc = path.normalize('NFC');
+  if (nfc === path) return null;
+  url.pathname = nfc.split('/').map(encodeURIComponent).join('/');
+  return Response.redirect(url.toString(), 301);
+}
+
 export async function onRequest(context) {
+  const nfc = nfcRedirect(context.request);
+  if (nfc) return nfc;
   const response = await context.next();
   if (!new URL(context.request.url).hostname.endsWith('.pages.dev')) return response;
   // 轉址回應（Pages 把 /404.html 308 到 /404）沒有 content-type，也一併標 noindex：
