@@ -10,6 +10,8 @@ https://judicial-translations.phenomcanvas.com/glossary/%C3%9Cbergangsregelung/
 https://judicial-translations.phenomcanvas.com/glossary/%C3%9Cberma%C3%9Fverbot/
 https://judicial-translations.phenomcanvas.com/glossary/%C3%9Cberzeugungs-Kraft/
 https://judicial-translations.phenomcanvas.com/glossary/%C3%B6ffentliche-Einrichtung/
+https://judicial-translations.phenomcanvas.com/glossary/%C3%B6ffentliche-Gewalt/
+https://judicial-translations.phenomcanvas.com/glossary/%C3%B6ffentlichen-Meinungsbildung/
 https://judicial-translations.phenomcanvas.com/glossary/%C3%B6ffentlicher-Dienst/
 https://judicial-translations.phenomcanvas.com/glossary/%C3%B6ffentlichrechtliche-Rundfunkanstalten/
 https://judicial-translations.phenomcanvas.com/glossary/%C3%BCberpositives-Recht/
@@ -98,6 +100,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Befugnis/
 https://judicial-translations.phenomcanvas.com/glossary/Begleitforschung/
 https://judicial-translations.phenomcanvas.com/glossary/Beh%C3%B6rde/
 https://judicial-translations.phenomcanvas.com/glossary/Beitritt/
+https://judicial-translations.phenomcanvas.com/glossary/Beitrittsgebiet/
 https://judicial-translations.phenomcanvas.com/glossary/Bekenntnisses/
 https://judicial-translations.phenomcanvas.com/glossary/Belastungspfaden/
 https://judicial-translations.phenomcanvas.com/glossary/Bemessungsgrundlage/
@@ -154,6 +157,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Brennstoffkreislauf/
 https://judicial-translations.phenomcanvas.com/glossary/Brennstoffversorgung/
 https://judicial-translations.phenomcanvas.com/glossary/Brutrate/
 https://judicial-translations.phenomcanvas.com/glossary/Brutzone/
+https://judicial-translations.phenomcanvas.com/glossary/Bundes%C3%A4rztekammer/
 https://judicial-translations.phenomcanvas.com/glossary/Bundes-Immissionsschutzgesetz/
 https://judicial-translations.phenomcanvas.com/glossary/Bundesfinanzhof/
 https://judicial-translations.phenomcanvas.com/glossary/Bundesgerichtshof/
@@ -170,6 +174,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Das-Bestimmt-heitgebot/
 https://judicial-translations.phenomcanvas.com/glossary/Das-Erbschaftsteuer-und-Schenkungsteuergesetz/
 https://judicial-translations.phenomcanvas.com/glossary/Das-Prinzip-des-Verwandtenerbrechts/
 https://judicial-translations.phenomcanvas.com/glossary/Das-genossenschaftliche-Gemeineigentum/
+https://judicial-translations.phenomcanvas.com/glossary/Das-gesamtgesellschaftliche-Volkseigentum/
 https://judicial-translations.phenomcanvas.com/glossary/Das-neue-Blatt-mit-Gerichtswoche/
 https://judicial-translations.phenomcanvas.com/glossary/Das-sozialistische-Eigentum/
 https://judicial-translations.phenomcanvas.com/glossary/Daseinsvorsorge/
@@ -179,6 +184,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Datenschutz/
 https://judicial-translations.phenomcanvas.com/glossary/Deponieabgabe/
 https://judicial-translations.phenomcanvas.com/glossary/Der-Deutsche-Gewerkschaftsbund/
 https://judicial-translations.phenomcanvas.com/glossary/Der-Republikanische-Anwaltsverein/
+https://judicial-translations.phenomcanvas.com/glossary/Der-allgemeine-Gleichheitssatz/
 https://judicial-translations.phenomcanvas.com/glossary/Deutsche-Angestelltengewerkschaft/
 https://judicial-translations.phenomcanvas.com/glossary/Deutscher-Anwaltverein/
 https://judicial-translations.phenomcanvas.com/glossary/Deutschland-Magazin/
@@ -203,6 +209,7 @@ https://judicial-translations.phenomcanvas.com/glossary/EFSF/
 https://judicial-translations.phenomcanvas.com/glossary/EWGV/
 https://judicial-translations.phenomcanvas.com/glossary/Ehe/
 https://judicial-translations.phenomcanvas.com/glossary/Eigenst%C3%A4ndigkeit/
+https://judicial-translations.phenomcanvas.com/glossary/Eigentum/
 https://judicial-translations.phenomcanvas.com/glossary/Eigentumsbindung/
 https://judicial-translations.phenomcanvas.com/glossary/Eigentumsbindungen/
 https://judicial-translations.phenomcanvas.com/glossary/Eigentumsgarantie/
@@ -241,6 +248,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Erlebnisf%C3%A4higkeit/
 https://judicial-translations.phenomcanvas.com/glossary/Erledigt/
 https://judicial-translations.phenomcanvas.com/glossary/Erm%C3%A4chtigungsgesetz/
 https://judicial-translations.phenomcanvas.com/glossary/Ermessens%C3%BCberschreitung/
+https://judicial-translations.phenomcanvas.com/glossary/Ermittlung/
 https://judicial-translations.phenomcanvas.com/glossary/Erneuerbare-Energien-Gesetz/
 https://judicial-translations.phenomcanvas.com/glossary/Ersatzgesetzgeber/
 https://judicial-translations.phenomcanvas.com/glossary/Ertragskonzern/
@@ -288,9 +296,11 @@ https://judicial-translations.phenomcanvas.com/glossary/Geltungskraft/
 https://judicial-translations.phenomcanvas.com/glossary/Gemeinschaft/
 https://judicial-translations.phenomcanvas.com/glossary/Gemeinschaftsaufgabe/
 https://judicial-translations.phenomcanvas.com/glossary/Gemeinschaftsgut/
+https://judicial-translations.phenomcanvas.com/glossary/Gemeinschaftswert/
 https://judicial-translations.phenomcanvas.com/glossary/Gemeinwirtschaftlich/
 https://judicial-translations.phenomcanvas.com/glossary/Generalbundesanwalt/
 https://judicial-translations.phenomcanvas.com/glossary/Generationen-hinweg/
+https://judicial-translations.phenomcanvas.com/glossary/Gentechnikgesetz/
 https://judicial-translations.phenomcanvas.com/glossary/Gerichts%C3%B6ffentlichkeit/
 https://judicial-translations.phenomcanvas.com/glossary/Gesamtzweck/
 https://judicial-translations.phenomcanvas.com/glossary/Gesch%C3%A4ftsordnung-des-Deutschen-Bundestages-GeschOBT/
@@ -329,6 +339,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Gleichartigkeitsverbot/
 https://judicial-translations.phenomcanvas.com/glossary/Gleichheitsprinzip/
 https://judicial-translations.phenomcanvas.com/glossary/Gleichheitssatz/
 https://judicial-translations.phenomcanvas.com/glossary/Gleichlauf-der-rechtlichen-Vaterschaft/
+https://judicial-translations.phenomcanvas.com/glossary/Global-Positioning-System/
 https://judicial-translations.phenomcanvas.com/glossary/Gr%C3%BCndungs-und-Beitrittsfreiheit/
 https://judicial-translations.phenomcanvas.com/glossary/Grenzgesetz/
 https://judicial-translations.phenomcanvas.com/glossary/Grundrecht-auf-Unverletzlichkeit-der-Wohnung/
@@ -367,6 +378,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Hochheitsrechte/
 https://judicial-translations.phenomcanvas.com/glossary/Hochschule/
 https://judicial-translations.phenomcanvas.com/glossary/Hoheitstr%C3%A4ger/
 https://judicial-translations.phenomcanvas.com/glossary/Immatrikulation/
+https://judicial-translations.phenomcanvas.com/glossary/Impfnachweis/
 https://judicial-translations.phenomcanvas.com/glossary/In-camera-Verfahren/
 https://judicial-translations.phenomcanvas.com/glossary/Inanspruchnahme-spezifischer-Unternehmerfunktionen/
 https://judicial-translations.phenomcanvas.com/glossary/Indikationenregelung/
@@ -402,6 +414,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Kompetenzzuordnung/
 https://judicial-translations.phenomcanvas.com/glossary/Konigsteiner-Entwurf-Konigstein/
 https://judicial-translations.phenomcanvas.com/glossary/Konkordanz/
 https://judicial-translations.phenomcanvas.com/glossary/Kontinuum/
+https://judicial-translations.phenomcanvas.com/glossary/Konvention-zum-Schutze-der-Menschenrechte-und-Grundfreiheiten-EMRK/
 https://judicial-translations.phenomcanvas.com/glossary/Konzept-eines-kooperativen-Verwaltens/
 https://judicial-translations.phenomcanvas.com/glossary/Konzern/
 https://judicial-translations.phenomcanvas.com/glossary/Konzerngesellschaften/
@@ -423,6 +436,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Lebensmittelgesetz/
 https://judicial-translations.phenomcanvas.com/glossary/Lebenspartner/
 https://judicial-translations.phenomcanvas.com/glossary/Lebenspartnerschaftsgesetz/
 https://judicial-translations.phenomcanvas.com/glossary/Lebensverh%C3%A4ltnisse-im-ganzen-Bundesgebiet/
+https://judicial-translations.phenomcanvas.com/glossary/Leiblichvater/
 https://judicial-translations.phenomcanvas.com/glossary/Leichtwasserreaktor-Brennstoffkreislauf/
 https://judicial-translations.phenomcanvas.com/glossary/Leistungsreaktor/
 https://judicial-translations.phenomcanvas.com/glossary/Leitentscheidung/
@@ -534,6 +548,8 @@ https://judicial-translations.phenomcanvas.com/glossary/Rahmenbedingungen/
 https://judicial-translations.phenomcanvas.com/glossary/Rahmenkompetenz/
 https://judicial-translations.phenomcanvas.com/glossary/Rationalisierungsma%C3%9Fnahmen/
 https://judicial-translations.phenomcanvas.com/glossary/Reaktorplutonium/
+https://judicial-translations.phenomcanvas.com/glossary/Recht-auf-Leben/
+https://judicial-translations.phenomcanvas.com/glossary/Recht-auf-informationelle-Selbstbestimmung/
 https://judicial-translations.phenomcanvas.com/glossary/Recht-und-Gesetz/
 https://judicial-translations.phenomcanvas.com/glossary/Recht-zum-Besitz/
 https://judicial-translations.phenomcanvas.com/glossary/Rechtasufsicht/
@@ -563,6 +579,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Rechtswidrigkeitsstufe/
 https://judicial-translations.phenomcanvas.com/glossary/Reclitfertigkeitsgrimd/
 https://judicial-translations.phenomcanvas.com/glossary/Regelungsvorbehalt/
 https://judicial-translations.phenomcanvas.com/glossary/Regre%C3%9Fgefahr/
+https://judicial-translations.phenomcanvas.com/glossary/Reichsabgabenordnung/
 https://judicial-translations.phenomcanvas.com/glossary/Reichsbahn/
 https://judicial-translations.phenomcanvas.com/glossary/Reichserbschaftsteuergesetz/
 https://judicial-translations.phenomcanvas.com/glossary/Reichweite/
@@ -585,14 +602,18 @@ https://judicial-translations.phenomcanvas.com/glossary/Satzungsrecht/
 https://judicial-translations.phenomcanvas.com/glossary/Sch%C3%A4chten/
 https://judicial-translations.phenomcanvas.com/glossary/Scheinvater/
 https://judicial-translations.phenomcanvas.com/glossary/Scheinwahl/
+https://judicial-translations.phenomcanvas.com/glossary/Schenkungsteuergesetz-Ertragswert/
 https://judicial-translations.phenomcanvas.com/glossary/Schie%C3%9Fbefehl/
 https://judicial-translations.phenomcanvas.com/glossary/Schlachten/
 https://judicial-translations.phenomcanvas.com/glossary/Schlu%C3%9Fstein/
+https://judicial-translations.phenomcanvas.com/glossary/Schlussurteil/
 https://judicial-translations.phenomcanvas.com/glossary/Schuldgrundsatz/
 https://judicial-translations.phenomcanvas.com/glossary/Schuldprinzip/
+https://judicial-translations.phenomcanvas.com/glossary/Schutz-von-Betriebs-und-Gesch%C3%A4ftsgeheimnissen/
 https://judicial-translations.phenomcanvas.com/glossary/Schutzauftrag/
 https://judicial-translations.phenomcanvas.com/glossary/Schutzbereich/
 https://judicial-translations.phenomcanvas.com/glossary/Schutzpflicht/
+https://judicial-translations.phenomcanvas.com/glossary/Sekte/
 https://judicial-translations.phenomcanvas.com/glossary/Selbstbestimmung-der-Frau/
 https://judicial-translations.phenomcanvas.com/glossary/Selbstbestimmung/
 https://judicial-translations.phenomcanvas.com/glossary/Selbstbestimmungsrecht/
@@ -607,6 +628,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Sinngemafc/
 https://judicial-translations.phenomcanvas.com/glossary/Sonderrecht-gegen-die-Presse/
 https://judicial-translations.phenomcanvas.com/glossary/Sorgerecht/
 https://judicial-translations.phenomcanvas.com/glossary/Sozialbindung/
+https://judicial-translations.phenomcanvas.com/glossary/Soziale-Sicherheit/
 https://judicial-translations.phenomcanvas.com/glossary/Sozialhilfe/
 https://judicial-translations.phenomcanvas.com/glossary/Sozialisierug/
 https://judicial-translations.phenomcanvas.com/glossary/Sozialplan/
@@ -618,6 +640,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Sozialvertrag/
 https://judicial-translations.phenomcanvas.com/glossary/Spaltzone/
 https://judicial-translations.phenomcanvas.com/glossary/Spezialarzt/
 https://judicial-translations.phenomcanvas.com/glossary/Spezialgesetze/
+https://judicial-translations.phenomcanvas.com/glossary/Sportwette/
 https://judicial-translations.phenomcanvas.com/glossary/Sprenganordnung/
 https://judicial-translations.phenomcanvas.com/glossary/Staatliche-F%C3%BCrsorgepflicht/
 https://judicial-translations.phenomcanvas.com/glossary/Staatlichung/
@@ -638,6 +661,7 @@ https://judicial-translations.phenomcanvas.com/glossary/StenBer-S-7299D/
 https://judicial-translations.phenomcanvas.com/glossary/Steuer-CD/
 https://judicial-translations.phenomcanvas.com/glossary/Steuer/
 https://judicial-translations.phenomcanvas.com/glossary/Steuererfindungsrecht/
+https://judicial-translations.phenomcanvas.com/glossary/Steuerhinterziehung/
 https://judicial-translations.phenomcanvas.com/glossary/Stimmbotschaft/
 https://judicial-translations.phenomcanvas.com/glossary/Strafbarkeit/
 https://judicial-translations.phenomcanvas.com/glossary/Straffreiheit/
@@ -655,6 +679,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Tariff%C3%A4higkeit/
 https://judicial-translations.phenomcanvas.com/glossary/Tarifgegner/
 https://judicial-translations.phenomcanvas.com/glossary/Tarifkommission/
 https://judicial-translations.phenomcanvas.com/glossary/Tatbestandsausschlu%C3%9F/
+https://judicial-translations.phenomcanvas.com/glossary/Teilanerkenntnisurteil/
 https://judicial-translations.phenomcanvas.com/glossary/Teilgebiet-des-Rechts/
 https://judicial-translations.phenomcanvas.com/glossary/Teilgenehmigung/
 https://judicial-translations.phenomcanvas.com/glossary/Teilhabe-an-staatlichen-Leistungen/
@@ -702,6 +727,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Verfassungskonform/
 https://judicial-translations.phenomcanvas.com/glossary/Verfassungsrang/
 https://judicial-translations.phenomcanvas.com/glossary/Verfassungsschutz/
 https://judicial-translations.phenomcanvas.com/glossary/Verfolgungszwang/
+https://judicial-translations.phenomcanvas.com/glossary/Vergabe-%C3%B6ffentlicher-Auftr%C3%A4ge/
 https://judicial-translations.phenomcanvas.com/glossary/Vergaberecht/
 https://judicial-translations.phenomcanvas.com/glossary/Verh%C3%A4ltnislistenwahl/
 https://judicial-translations.phenomcanvas.com/glossary/Verh%C3%A4ltnism%C3%A4%C3%9Figkeit-im-engeren-Sinne/
@@ -715,6 +741,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Verifikationsabkommen/
 https://judicial-translations.phenomcanvas.com/glossary/Verkehrsl%C3%A4rm/
 https://judicial-translations.phenomcanvas.com/glossary/Verleihung/
 https://judicial-translations.phenomcanvas.com/glossary/Verm%C3%B6genswert/
+https://judicial-translations.phenomcanvas.com/glossary/Verpackungsteuer/
 https://judicial-translations.phenomcanvas.com/glossary/Vers%C3%A4umung-richterlicher-Fristen/
 https://judicial-translations.phenomcanvas.com/glossary/Versammlungsfreiheit/
 https://judicial-translations.phenomcanvas.com/glossary/Verstromungsgesetze/
@@ -746,6 +773,7 @@ https://judicial-translations.phenomcanvas.com/glossary/Wahrscheinlichkeit/
 https://judicial-translations.phenomcanvas.com/glossary/Wahrungs-Wirtschafts-und-Sozialunion/
 https://judicial-translations.phenomcanvas.com/glossary/Warschauer-Pakt/
 https://judicial-translations.phenomcanvas.com/glossary/Wartegeld/
+https://judicial-translations.phenomcanvas.com/glossary/Weiterbildungsordnung/
 https://judicial-translations.phenomcanvas.com/glossary/Wert-und-W%C3%BCrde-des-Menschen/
 https://judicial-translations.phenomcanvas.com/glossary/Wertneutral/
 https://judicial-translations.phenomcanvas.com/glossary/Wertordnung/
@@ -768,11 +796,13 @@ https://judicial-translations.phenomcanvas.com/glossary/Wirtschaftsverfassung/
 https://judicial-translations.phenomcanvas.com/glossary/Wohnungsgemeinn%C3%BCtzigkeitsgesetz/
 https://judicial-translations.phenomcanvas.com/glossary/Zahlungspflichten/
 https://judicial-translations.phenomcanvas.com/glossary/Zensur/
+https://judicial-translations.phenomcanvas.com/glossary/Zeugen-Jehovas/
 https://judicial-translations.phenomcanvas.com/glossary/Zufallsfunden/
 https://judicial-translations.phenomcanvas.com/glossary/Zugriff/
 https://judicial-translations.phenomcanvas.com/glossary/Zul%C3%A4ssigkeit-wertender-%C3%84u%C3%9Ferungen/
 https://judicial-translations.phenomcanvas.com/glossary/Zumutbarkeit/
 https://judicial-translations.phenomcanvas.com/glossary/Zuordnungsverh%C3%A4ltnis/
+https://judicial-translations.phenomcanvas.com/glossary/Zusammenveranlagung/
 https://judicial-translations.phenomcanvas.com/glossary/Zuschlag/
 https://judicial-translations.phenomcanvas.com/glossary/Zustimmungsgesetze/
 https://judicial-translations.phenomcanvas.com/glossary/Zustimmungsvorbehalte/
@@ -839,6 +869,7 @@ https://judicial-translations.phenomcanvas.com/glossary/ein-prognostisches-Verha
 https://judicial-translations.phenomcanvas.com/glossary/einheitliches-Grundrecht/
 https://judicial-translations.phenomcanvas.com/glossary/einstweilige-Anordnung/
 https://judicial-translations.phenomcanvas.com/glossary/elterliche-Sorge/
+https://judicial-translations.phenomcanvas.com/glossary/emotionale-Stabilitat/
 https://judicial-translations.phenomcanvas.com/glossary/engere-Formulierung/
 https://judicial-translations.phenomcanvas.com/glossary/engeren-Sinne/
 https://judicial-translations.phenomcanvas.com/glossary/entsch%C3%A4digungslos-zul%C3%A4ssige-Eigentumsbindung/
@@ -886,6 +917,7 @@ https://judicial-translations.phenomcanvas.com/glossary/koalitionsm%C3%A4%C3%9Fi
 https://judicial-translations.phenomcanvas.com/glossary/konkurrierende-Gesetzgebungszust%C3%A4ndigkeit/
 https://judicial-translations.phenomcanvas.com/glossary/konventioneller-und-%C3%B6kologischer-Kulturen/
 https://judicial-translations.phenomcanvas.com/glossary/konzemverbundene-Gesellschaften/
+https://judicial-translations.phenomcanvas.com/glossary/lebenslange-Freiheitsstrafe/
 https://judicial-translations.phenomcanvas.com/glossary/legislative-Fehlleistung/
 https://judicial-translations.phenomcanvas.com/glossary/marktwirtschaftliche-Prinzipien/
 https://judicial-translations.phenomcanvas.com/glossary/materielle-Gerechtigkeit/
@@ -899,6 +931,7 @@ https://judicial-translations.phenomcanvas.com/glossary/neutrale-Sozialwertigkei
 https://judicial-translations.phenomcanvas.com/glossary/nicht-ersch%C3%BCttert-werden/
 https://judicial-translations.phenomcanvas.com/glossary/nicht-strafbar/
 https://judicial-translations.phenomcanvas.com/glossary/nichtrechtswidrig/
+https://judicial-translations.phenomcanvas.com/glossary/niemalsunzumutbar/
 https://judicial-translations.phenomcanvas.com/glossary/normative-Garantien/
 https://judicial-translations.phenomcanvas.com/glossary/normativer-Inhalt/
 https://judicial-translations.phenomcanvas.com/glossary/nulla-poena-sine-lege/
@@ -916,6 +949,7 @@ https://judicial-translations.phenomcanvas.com/glossary/positives-Gesctz/
 https://judicial-translations.phenomcanvas.com/glossary/potentielle-Wirkkraft/
 https://judicial-translations.phenomcanvas.com/glossary/praktische-Vernunft/
 https://judicial-translations.phenomcanvas.com/glossary/preventive-Verbote-mit-Erlaubnisvorbehalt/
+https://judicial-translations.phenomcanvas.com/glossary/private-Sph%C3%A4re/
 https://judicial-translations.phenomcanvas.com/glossary/privatrechtsgestaltende-Kraft-des-Grundgesetzes/
 https://judicial-translations.phenomcanvas.com/glossary/pro-forma/
 https://judicial-translations.phenomcanvas.com/glossary/proze%C3%9Fhaftes-Element/
@@ -948,6 +982,7 @@ https://judicial-translations.phenomcanvas.com/glossary/ultima-ratio/
 https://judicial-translations.phenomcanvas.com/glossary/unabh%C3%A4ngige-Importeure/
 https://judicial-translations.phenomcanvas.com/glossary/unantastbarer-Kernbereich-privater-Lebensgestaltung/
 https://judicial-translations.phenomcanvas.com/glossary/unbefugte-Abzweigungen/
+https://judicial-translations.phenomcanvas.com/glossary/und-Landr%C3%A4te/
 https://judicial-translations.phenomcanvas.com/glossary/und-der-Deutschen-Demokratischen-Republik/
 https://judicial-translations.phenomcanvas.com/glossary/unentgeltliche-Bevorratungspflicht/
 https://judicial-translations.phenomcanvas.com/glossary/ungeschiedene-Gesamtheit/

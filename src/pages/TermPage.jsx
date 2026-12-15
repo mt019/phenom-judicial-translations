@@ -44,7 +44,9 @@ const Occurrence = defineComponent({
     return () => {
       const o = props.o;
       const href = `${o.pdf}#page=${o.pdfPage}`;
-      const full = o.para && o.sentence && props.paragraph ? props.paragraph.text : null;
+      // 段落比整句多出可讀的前後文才給「展開整段」；與整句相同或只多幾個字時不給。
+      const para = o.para && o.sentence && props.paragraph ? props.paragraph.text : null;
+      const full = para && para.trim().length > o.sentence.trim().length + 10 ? para : null;
       const listed = !o.narrative;
       return (
         <li class="border-b border-line-soft py-3 last:border-b-0">
