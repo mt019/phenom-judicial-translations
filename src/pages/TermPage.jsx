@@ -11,10 +11,39 @@ import { buildItems, createSegmentLoader, letterLabel, slugFromPath, termHref, w
 const MARK_STYLE = 'background:var(--tone-rose-bg);color:inherit;padding:0 .12em;border-radius:2px';
 
 // 在 text 中標出 [a,b) 範圍；範圍無效時原樣輸出。
+// 標色把命中詞切成另一個元素後，瀏覽器會在「門診部門（」與命中詞之間斷行，開括號落在行尾（站主 12-15「怪 wrap 醜」）；
+// U+2060 擋不住元素交界的斷行。改把開括號與命中詞第一個字、命中詞最後一個字與其後的閉括號或標點，各包成不換行的一小段。
+const OPENERS = /[（(「『《〈【]$/;
+const CLOSERS = /^[）)」』》〉】，。、；：！？]+/;
+const NOWRAP = 'white-space:nowrap';
 function Marked({ text, range }) {
   const [a, b] = range && range.length === 2 ? range : [0, 0];
   if (b <= a || b > text.length) return <span>{text}</span>;
-  return <span>{text.slice(0, a)}<mark style={MARK_STYLE}>{text.slice(a, b)}</mark>{text.slice(b)}</span>;
+  let pre = text.slice(0, a);
+  let post = text.slice(b);
+  const hit = text.slice(a, b);
+  const open = OPENERS.test(pre) ? pre.slice(-1) : '';
+  if (open) pre = pre.slice(0, -1);
+  const close = (post.match(CLOSERS) || [''])[0];
+  if (close) post = post.slice(close.length);
+  // 命中詞拆成首字、中段、末字（以空白分詞；單一個字時首末同一段）
+  const words = hit.split(/(?<=\s)/);
+  const first = open ? words.shift() : '';
+  const last = close && words.length ? words.pop() : '';
+  const mid = words.join('');
+  const mark = (t) => (t ? <mark style={MARK_STYLE}>{t}</mark> : null);
+  if (open && close && !mid && !last) {
+    return <span>{pre}<span style={NOWRAP}>{open}{mark(first)}{close}</span>{post}</span>;
+  }
+  return (
+    <span>
+      {pre}
+      {open ? <span style={NOWRAP}>{open}{mark(first)}</span> : null}
+      {mark(mid)}
+      {close ? <span style={NOWRAP}>{mark(last)}{close}</span> : null}
+      {post}
+    </span>
+  );
 }
 
 // 整段內的命中位置：在段落文字中找到該句，再加上句內的命中偏移；找不到就不標色。
@@ -29,7 +58,8 @@ function KeywordLine({ keywords }) {
   return (
     <>
       {keywords.map((k, i) => (
-        <span key={i}>{i > 0 ? '、' : ''}<Marked text={k.text} range={k.hit} /></span>
+        // 每條整單位換行（中譯不從中間斷開）；頓號跟在前一條尾端，不落行首。
+        <span key={i} class="phenom-keep"><Marked text={k.text} range={k.hit} />{i < keywords.length - 1 ? '、' : ''}</span>
       ))}
     </>
   );
@@ -88,7 +118,11 @@ const titleSize = (de) => {
 };
 // 德文標題的斷行：多字詞組只在空格換行，不斷字（hyphens-auto 配上 text-wrap: balance 會為了兩行等長把
 // 「nationale」斷成 natio-／nale，站主 12-15「為何 wrap」）；單一個長複合詞放不下時才允許斷字。
-const hyphenClass = (de) => (/\s/.test(String(de ?? '').trim()) ? 'hyphens-manual' : 'hyphens-auto');
+const hyphenClass = (de) => {
+  const words = String(de ?? '').trim().split(/\s+/);
+  // 單字超過 18 字母（Gleichbehandlungsgebot）在手機欄寬放不下，不斷字就會被任意切開，這時才允許斷字。
+  return words.length > 1 && words.every((w) => w.length <= 18) ? 'hyphens-manual' : 'hyphens-auto';
+};
 const RELATED = [
   ['keyword', '同篇關鍵詞表'],
   ['sameZh', '同一中譯'],
@@ -186,7 +220,7 @@ function TermEntry({ term, initial }) {
               <h5 id={sectionId(term.id, `related-${key}`)} class="mt-4 text-token-base font-semibold text-ink">{label}</h5>
               <ul class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-token-sm">
                 {items.map((r) => (
-                  <li key={r.id} class="min-w-0">
+                  <li key={r.id} class="phenom-keep min-w-0">
                     <a href={termHref(r.id)} class={linkClass}>{r.de}</a>
                     {r.zh ? <span class="ml-1.5 text-token-xs text-ink-muted">{r.zh}</span> : null}
                   </li>
