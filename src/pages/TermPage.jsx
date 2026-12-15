@@ -380,7 +380,7 @@ export default defineComponent({
             items={items}
             loadSegment={loadSegment}
             peekSegment={peekSegment}
-            ssr={{ around: stream.id, before: 3, after: 3 }}
+            ssr={{ around: stream.id, before: 3, after: 3, window: true }}
             initialId={initialId}
             activeId={activeId.value}
             syncUrl={syncUrl}
