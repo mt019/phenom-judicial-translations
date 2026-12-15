@@ -77,7 +77,18 @@ const Occurrence = defineComponent({
 
 const linkClass = 'text-accent underline decoration-line underline-offset-2';
 // 德文複合詞可長到 39 個字元：窄螢幕縮一級字，並標 lang="de" 讓瀏覽器依德文規則斷字。
-const TITLE_CLASS = 'font-display text-token-xl leading-tight hyphens-auto sm:text-token-2xl lg:text-token-3xl';
+const TITLE_CLASS = 'font-display leading-tight';
+// 標題字級依德文詞長度：打字機字面字寬約 0.7em，欄寬 44rem 在最大字級只放得下約 24 字。
+// 20 字以內用最大一級，21–32 字小一級（28 字的 Amt für nationale Sicherheit 一行放得下），更長的再小一級並在空格換行。
+const titleSize = (de) => {
+  const n = String(de ?? '').length;
+  if (n <= 20) return 'text-token-xl sm:text-token-2xl lg:text-token-3xl';
+  if (n <= 32) return 'text-token-xl sm:text-token-2xl';
+  return 'text-token-lg sm:text-token-xl';
+};
+// 德文標題的斷行：多字詞組只在空格換行，不斷字（hyphens-auto 配上 text-wrap: balance 會為了兩行等長把
+// 「nationale」斷成 natio-／nale，站主 12-15「為何 wrap」）；單一個長複合詞放不下時才允許斷字。
+const hyphenClass = (de) => (/\s/.test(String(de ?? '').trim()) ? 'hyphens-manual' : 'hyphens-auto');
 const RELATED = [
   ['keyword', '同篇關鍵詞表'],
   ['sameZh', '同一中譯'],
@@ -127,7 +138,7 @@ function TermEntry({ term, initial }) {
   let seq = 0;
   return (
     <div class="border-b border-line-soft pb-10 pt-8" data-term-entry>
-      <Title lang="de" class={TITLE_CLASS} data-stream-heading>{term.de}</Title>
+      <Title lang="de" class={`${TITLE_CLASS} ${titleSize(term.de)} ${hyphenClass(term.de)}`} data-stream-heading>{term.de}</Title>
       <ul class="mt-4">
         {term.translations.map((t) => (
           <li key={t.zh} class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line-soft py-2 last:border-b-0">
@@ -208,7 +219,7 @@ function TermEntry({ term, initial }) {
 function TermBrief({ item, state, retry }) {
   return (
     <div class="border-b border-line-soft pb-6 pt-8" data-term-brief>
-      <h3 lang="de" class="font-display text-token-xl leading-tight hyphens-auto" data-stream-heading>
+      <h3 lang="de" class={`font-display text-token-xl leading-tight ${hyphenClass(item.label)}`} data-stream-heading>
         <a href={item.href} class="hover:text-accent">{item.label}</a>
       </h3>
       <p class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-token-sm text-ink-muted">
