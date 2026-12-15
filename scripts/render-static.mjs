@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -10,17 +11,14 @@ globalThis.__PHENOM_DAILY_SEED__ = day.getFullYear() * 372 + day.getMonth() * 31
 const { render } = await import(pathToFileURL(path.join(root, '.ssr/entry-server.js')));
 const seo = await import(pathToFileURL(path.join(root, 'src/site-seo.js')));
 const { createTermNav } = await import(pathToFileURL(path.join(root, 'src/term-nav.js')));
+const stream = await import(pathToFileURL(path.join(root, 'src/term-stream.js')));
 const { SITE_SEO, ORIGIN, GLOSSARY_SET_ID, GLOSSARY_TITLE, termTitle, termDescription, termPath, mainTranslation } = seo;
 const termsData = JSON.parse(await readFile(path.join(root, 'src/data/generated/glossary-terms.json'), 'utf8'));
 const snapshotManifest = JSON.parse(await readFile(path.join(root, 'src/data/generated/manifest.json'), 'utf8'));
 const paragraphsAll = JSON.parse(await readFile(path.join(root, 'src/data/generated/glossary-paragraphs.json'), 'utf8'));
-// 每頁只帶該詞用到的段落。
-const withParagraphs = (term) => {
-  const paragraphs = {};
-  for (const o of term.occurrences) if (o.para && paragraphsAll[o.para]) paragraphs[o.para] = { text: paragraphsAll[o.para].text };
-  return { ...term, paragraphs };
-};
 const termNavFor = createTermNav(termsData.terms);
+const streamIndex = stream.buildIndex(termsData.terms);
+const streamVersion = snapshotManifest.dataCommit.slice(0, 12);
 const lastmod = termsData.generated || snapshotManifest.generatedAt.slice(0, 10);
 
 const escapeHtml = (value) => value
@@ -92,7 +90,7 @@ for (const term of pageTerms) {
     status: 200,
     title: termTitle(term),
     description,
-    term: { ...withParagraphs(term), ...termNavFor(term) },
+    term: (({ prev, next }) => ({ id: term.id, term: stream.termWithParagraphs(term, paragraphsAll), prev, next }))(termNavFor(term)),
     indexable: true,
     graph: [
       siteNode,
@@ -137,10 +135,14 @@ for (const page of pages) {
     '<meta property="og:image:height" content="630">',
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:image" content="${SITE_SEO.defaultImage}">`,
+    page.term ? `<meta name="stream-version" content="${streamVersion}">` : '',
+    page.term ? `<link rel="preload" as="fetch" crossorigin="anonymous" href="${stream.INDEX_FILE}?v=${streamVersion}">` : '',
+    // 沒有 JavaScript 時不留各字母佔位的空白與估算高度。
+    page.term ? '<noscript><style>[data-stream-group-placeholder]{display:none}[data-stream-item]{min-height:0!important}</style></noscript>' : '',
     page.graph.length ? `<script type="application/ld+json">${jsonForHtml({ '@context': 'https://schema.org', '@graph': page.graph })}</script>` : '',
   ].filter(Boolean).join('\n    ');
-  const termScript = page.term ? `<script type="application/json" id="term-data">${jsonForHtml(page.term)}</script>` : '';
-  const body = await render(page.route, { termData: page.term || null });
+  const termScript = page.term ? `<script type="application/json" id="stream-data">${jsonForHtml(page.term)}</script>` : '';
+  const body = await render(page.route, { streamData: page.term ? { ...page.term, index: streamIndex } : null });
   const html = template
     .replace(/<title>[\s\S]*?<\/title>/, () => head)
     .replace('</head>', () => `<script>globalThis.__PHENOM_DAILY_SEED__=${globalThis.__PHENOM_DAILY_SEED__}</script></head>`)
@@ -149,6 +151,19 @@ for (const page of pages) {
   await mkdir(path.dirname(output), { recursive: true });
   await writeFile(output, html);
 }
+
+// 閱讀流的清單與分段：一個字母一檔，詞條單頁水合後按需取用。
+const streamOut = path.join(dist, 'glossary/stream');
+await mkdir(streamOut, { recursive: true });
+const streamStats = [];
+const writeStream = async (name, value) => {
+  const body = JSON.stringify(value);
+  await writeFile(path.join(streamOut, name), body);
+  streamStats.push({ name, bytes: Buffer.byteLength(body), gzip: gzipSync(body).length });
+};
+await writeStream('index.json', { version: streamVersion, rows: streamIndex });
+for (const [letter, segment] of stream.buildSegments(termsData.terms, paragraphsAll)) await writeStream(path.basename(stream.streamFile(letter)), segment);
+for (const s of streamStats) console.log(`stream/${s.name.padEnd(11)} ${String(s.bytes).padStart(8)} B  gzip ${String(s.gzip).padStart(7)} B`);
 
 // sitemap：只收可索引的頁。
 const urls = pages

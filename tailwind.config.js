@@ -1,4 +1,4 @@
-import phenomPreset from '@phenomcanvas/ui-vue/legacy/0.1.31/tailwind-preset';
+import phenomPreset from '@phenomcanvas/ui-vue/tailwind-preset';
 
 export default {
   presets: [phenomPreset],

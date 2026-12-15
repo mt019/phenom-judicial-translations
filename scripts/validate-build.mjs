@@ -1,7 +1,7 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(repo, 'dist');
@@ -96,6 +96,47 @@ for (const term of pageTerms) {
   const robots = (html.match(/<meta name="robots" content="([^"]*)"/) || [])[1] || '';
   indexableCount += 1;
   if (/noindex/.test(robots)) fail(`${rel} 不應 noindex`);
+}
+// ---- 閱讀流：清單、分段 JSON 與單頁的初始輸出 ----
+{
+  const { sortTerms, letterOf } = await import(pathToFileURL(path.join(repo, 'src/term-nav.js')));
+  const { SSR_NEIGHBORS, streamFile } = await import(pathToFileURL(path.join(repo, 'src/term-stream.js')));
+  const sorted = sortTerms(termsData.terms);
+  const index = JSON.parse(await read('glossary/stream/index.json'));
+  if (index.rows.length !== sorted.length) fail(`stream/index.json 列數 ${index.rows.length} 與詞條數 ${sorted.length} 不符`);
+  sorted.forEach((t, i) => { if (index.rows[i][0] !== t.id || index.rows[i][1] !== t.de) fail(`stream/index.json 第 ${i} 列不是 ${t.id}`); });
+  const letters = [...new Set(sorted.map((t) => letterOf(t.de)))];
+  const seenLetters = [];
+  for (const t of sorted) { const l = letterOf(t.de); if (seenLetters[seenLetters.length - 1] !== l) seenLetters.push(l); }
+  if (seenLetters.length !== letters.length) fail('同一字母的詞條在排序後不相鄰，流的群組會重複');
+  let segmentTerms = 0;
+  for (const letter of letters) {
+    const seg = JSON.parse(await read(streamFile(letter).replace(/^\//, '')));
+    const expected = sorted.filter((t) => letterOf(t.de) === letter);
+    if (Object.keys(seg.terms).length !== expected.length) fail(`分段 ${letter} 的詞條數 ${Object.keys(seg.terms).length} 與預期 ${expected.length} 不符`);
+    for (const t of expected) {
+      const got = seg.terms[t.id];
+      if (!got || got.de !== t.de || got.occurrences.length !== t.occurrences.length) fail(`分段 ${letter} 的 ${t.id} 缺漏或用例筆數不符`);
+      for (const o of t.occurrences) if (o.para && seg.paragraphs[o.para] === undefined) fail(`分段 ${letter} 的 ${t.id} 缺段落 ${o.para}`);
+    }
+    segmentTerms += expected.length;
+  }
+  if (segmentTerms !== sorted.length) fail('分段詞條總數與詞條數不符');
+  // 單頁：目前詞完整、前後各 SSR_NEIGHBORS 項在 HTML 裡有標題，各字母有群組標題，沒有 JavaScript 時有上下條。
+  for (const term of pageTerms) {
+    const rel = `glossary/${term.id}/index.html`;
+    const html = await read(rel);
+    const at = sorted.findIndex((t) => t.id === term.id);
+    for (let i = Math.max(0, at - SSR_NEIGHBORS); i <= Math.min(sorted.length - 1, at + SSR_NEIGHBORS); i++) {
+      if (!html.includes(` id="${sorted[i].id}"`)) fail(`${rel} 缺鄰近項 ${sorted[i].id}`);
+    }
+    for (const l of letters) if (!html.includes(`id="group-${l}"`)) fail(`${rel} 缺字母群組標題 ${l}`);
+    if ((html.match(/<h1[\s>]/g) || []).length !== 1) fail(`${rel} 的 h1 不是一個`);
+    if (!html.includes('id="stream-data"') || !html.includes('name="stream-version"')) fail(`${rel} 缺流的初始資料`);
+    if (!html.includes('<noscript><style>[data-stream-group-placeholder]')) fail(`${rel} 缺無 JavaScript 時的版面規則`);
+    if (!html.includes('class="phenom-article-pager')) fail(`${rel} 缺上一條、下一條`);
+  }
+  process.stdout.write(`閱讀流：清單 ${index.rows.length} 列，${letters.length} 個字母分段\n`);
 }
 const locToFile = (loc) => {
   const url = new URL(loc);

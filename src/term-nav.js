@@ -14,8 +14,13 @@ const hasPage = (term) => term.indexable !== false;
 // prev、next 為全表中前後最近的有單頁詞條 {id, de, zh}，跨字母照樣相接；沒有則為 null。
 const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
 
+// 全表的字母序；譯語表之外的詞條單頁、流的清單與分段 JSON 都用這同一個排序。
+export function sortTerms(source) {
+  return [...source].sort((a, b) => collator.compare(a.de, b.de) || a.id.localeCompare(b.id));
+}
+
 export function createTermNav(source) {
-  const terms = [...source].sort((a, b) => collator.compare(a.de, b.de) || a.id.localeCompare(b.id));
+  const terms = sortTerms(source);
   const byLetter = new Map();
   terms.forEach((t) => {
     const letter = letterOf(t.de);

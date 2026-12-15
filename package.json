@@ -17,7 +17,7 @@
     "node": ">=22.18 <23"
   },
   "dependencies": {
-    "@phenomcanvas/ui-vue": "file:vendor/phenomcanvas-ui-vue-0.7.12.tgz",
+    "@phenomcanvas/ui-vue": "file:vendor/phenomcanvas-ui-vue-0.7.22.tgz",
     "@vue/server-renderer": "3.5.44",
     "katex": "0.17.0",
     "lucide-vue-next": "0.468.0",

@@ -1,8 +1,11 @@
-// 詞條單頁：一個德文詞、各中譯，以及譯文中實際用到這個詞的原句。
-// 資料只來自該頁自己的初始狀態（SSR 時由 render 注入，水合時由頁內 JSON 取得），不進共用 bundle。
-import { defineComponent, inject, onMounted, shallowRef } from 'vue';
-import { AccordionItem, ArticleLayout, ArticlePager, SiteHeader, useFontScale } from '@phenomcanvas/ui-vue';
+// 詞條閱讀流：網址 /glossary/tNNNN/ 初始停在該詞，往下捲接後面的詞、往上捲接前面的詞，
+// 每個詞呈現一個德文詞、各中譯，以及譯文中實際用到這個詞的原句。
+// 目前詞的完整內容與前後各 3 項的清單由伺服器端輸出（SSR 時由 render 注入，水合時取自頁內 JSON 與共用清單），
+// 其餘各項按字母分段載入。
+import { computed, defineComponent, inject, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { AccordionItem, ArticleLayout, ArticlePager, BookTree, ReadingStream, RunningHead, SiteHeader, useFontScale } from '@phenomcanvas/ui-vue';
 import { variantForms } from '../site-seo.js';
+import { buildItems, createSegmentLoader, letterLabel } from '../term-stream.js';
 
 const MARK_STYLE = 'background:var(--tone-rose-bg);color:inherit;padding:0 .12em;border-radius:2px';
 
@@ -31,37 +34,48 @@ function KeywordLine({ keywords }) {
   );
 }
 
-function Occurrence({ o, paragraph, open, onToggle, id }) {
-  const href = `${o.pdf}#page=${o.pdfPage}`;
-  const full = o.para && o.sentence && paragraph ? paragraph.text : null;
-  const listed = !o.narrative;
-  return (
-    <li class="border-b border-line-soft py-3 last:border-b-0">
-      <p class="text-token-base leading-relaxed text-ink">
-        {listed ? <span class="mr-2 text-token-xs text-ink-faint">關鍵詞表</span> : null}
-        {listed && o.keywords?.length
-          ? <KeywordLine keywords={o.keywords} />
-          : o.para && o.sentence
-            ? <Marked text={o.sentence} range={o.sentenceHit} />
-            : <Marked text={o.snippet} range={o.hit} />}
-      </p>
-      {full ? (
-        <AccordionItem id={id} isOpen={open} onToggle={onToggle} title={open ? '收起' : '展開整段'}>
-          <p class="text-token-sm leading-relaxed text-ink-muted" data-paragraph>
-            <Marked text={full} range={paragraphRange(o, full)} />
+// 展開整段的狀態收在元件內：流內各項由 ReadingStream 快取渲染，頁層的狀態不會觸發重畫。
+const Occurrence = defineComponent({
+  name: 'TermOccurrence',
+  props: { o: { type: Object, required: true }, paragraph: { type: Object, default: null }, uid: { type: String, required: true } },
+  setup(props) {
+    const open = ref(false);
+    return () => {
+      const o = props.o;
+      const href = `${o.pdf}#page=${o.pdfPage}`;
+      const full = o.para && o.sentence && props.paragraph ? props.paragraph.text : null;
+      const listed = !o.narrative;
+      return (
+        <li class="border-b border-line-soft py-3 last:border-b-0">
+          <p class="text-token-base leading-relaxed text-ink">
+            {listed ? <span class="mr-2 text-token-xs text-ink-faint">關鍵詞表</span> : null}
+            {listed && o.keywords?.length
+              ? <KeywordLine keywords={o.keywords} />
+              : o.para && o.sentence
+                ? <Marked text={o.sentence} range={o.sentenceHit} />
+                : <Marked text={o.snippet} range={o.hit} />}
           </p>
-        </AccordionItem>
-      ) : null}
-      <p class="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-token-xs text-ink-muted">
-        <a href={href} target="_blank" rel="noopener" class="text-accent underline decoration-line underline-offset-2">PDF 第 {o.pdfPage} 頁</a>
-        <span class="tabular-nums">刊本第 {o.printedPage} 頁</span>
-      </p>
-    </li>
-  );
-}
+          {full ? (
+            <AccordionItem id={props.uid} isOpen={open.value} onToggle={() => { open.value = !open.value; }} title={open.value ? '收起' : '展開整段'}>
+              <p class="text-token-sm leading-relaxed text-ink-muted" data-paragraph>
+                <Marked text={full} range={paragraphRange(o, full)} />
+              </p>
+            </AccordionItem>
+          ) : null}
+          <p class="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-token-xs text-ink-muted">
+            <a href={href} target="_blank" rel="noopener" class="text-accent underline decoration-line underline-offset-2">PDF 第 {o.pdfPage} 頁</a>
+            <span class="tabular-nums">刊本第 {o.printedPage} 頁</span>
+          </p>
+        </li>
+      );
+    };
+  },
+});
 
 const termHref = (id, page) => (page ? `/glossary/${id}/` : `/glossary/?term=${id}`);
 const linkClass = 'text-accent underline decoration-line underline-offset-2';
+// 德文複合詞可長到 39 個字元：窄螢幕縮一級字，並標 lang="de" 讓瀏覽器依德文規則斷字。
+const TITLE_CLASS = 'font-display text-token-xl leading-tight hyphens-auto sm:text-token-2xl lg:text-token-3xl';
 const RELATED = [
   ['keyword', '同篇關鍵詞表'],
   ['sameZh', '同一中譯'],
@@ -80,30 +94,130 @@ function groupByCase(occurrences) {
   return [...groups.values()];
 }
 
-function TermNav({ term }) {
-  const list = term.letterTerms || [];
+// 流內各項的錨點：編號加段名，同一頁內各詞不重複。
+const sectionId = (termId, name) => `${termId}--${name}`;
+
+// 單一詞條的目次（右欄）：用例、相關詞條、出處篇目。
+function tocOf(term) {
+  if (!term) return [];
+  const groups = groupByCase(term.occurrences);
+  const related = RELATED.map(([key, label]) => [key, label, term.related?.[key] || []]).filter(([, , items]) => items.length);
+  const out = [];
+  if (groups.length) {
+    out.push({ id: sectionId(term.id, 'uses'), text: '譯文中的用例', level: 2 });
+    for (const g of groups) out.push({ id: sectionId(term.id, `case-${g.key}`), text: `${g.title}（第 ${g.volume} 輯）`, level: 3 });
+  }
+  if (related.length) {
+    out.push({ id: sectionId(term.id, 'related'), text: '相關詞條', level: 2 });
+    for (const [key, label] of related) out.push({ id: sectionId(term.id, `related-${key}`), text: label, level: 3 });
+  }
+  if (groups.length) out.push({ id: sectionId(term.id, 'sources'), text: '出處篇目', level: 2 });
+  return out;
+}
+
+// 流中一個詞的完整版。單頁網址的初始詞用 h1，其餘用 h3；節標題 h4、裁判與相關詞條分組 h5。
+function TermEntry({ term, initial }) {
+  const groups = groupByCase(term.occurrences);
+  const others = variantForms(term);
+  const total = term.occurrencesTotal ?? term.occurrences.length;
+  const related = RELATED.map(([key, label]) => [key, label, term.related?.[key] || []]).filter(([, , items]) => items.length);
+  const Title = initial ? 'h1' : 'h3';
+  let seq = 0;
   return (
-    <nav aria-label={`${term.letter} 開頭的詞條`} data-term-nav>
-      <p class="mb-2 font-accent text-token-xs uppercase tracking-[0.12em] text-ink-faint">{term.letter} 開頭的詞條</p>
-      <ul>
-        {list.map((t) => {
-          const current = t.id === term.id;
-          return (
-            <li key={t.id}>
-              <a
-                href={termHref(t.id, t.page)}
-                aria-current={current ? 'page' : undefined}
-                class={['block min-w-0 rounded-sm px-2 py-1 leading-snug transition-colors duration-fast', current ? 'text-accent' : 'text-ink hover:text-accent']}
-                style={current ? 'background:var(--tone-rose-bg)' : undefined}
-              >
-                <span class="block truncate text-token-sm">{t.de}</span>
-                {t.zh ? <span class={['block truncate text-token-xs', current ? 'text-accent' : 'text-ink-muted']}>{t.zh}</span> : null}
-              </a>
-            </li>
-          );
-        })}
+    <div class="border-b border-line-soft pb-10 pt-8" data-term-entry>
+      <Title lang="de" class={TITLE_CLASS} data-stream-heading>{term.de}</Title>
+      <ul class="mt-4">
+        {term.translations.map((t) => (
+          <li key={t.zh} class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line-soft py-2 last:border-b-0">
+            <span class="text-token-lg text-ink">{t.zh}</span>
+            {t.standard ? <span class="text-token-xs font-semibold text-accent">標準譯</span> : null}
+            {t.volumes?.length ? <span class="text-token-xs tabular-nums text-ink-faint">第 {t.volumes.join('、')} 輯</span> : null}
+          </li>
+        ))}
       </ul>
-    </nav>
+      {others.length ? (
+        <p class="mt-3 text-token-sm text-ink-muted">異寫：{others.join('、')}</p>
+      ) : null}
+      {term.type || term.domains?.length ? (
+        <p class="mt-1 text-token-xs text-ink-faint">{[term.type, ...(term.domains || [])].filter(Boolean).join(' · ')}</p>
+      ) : null}
+
+      {groups.length ? (
+        <section>
+          <h4 id={sectionId(term.id, 'uses')} class="mt-10 text-token-lg font-semibold text-ink">譯文中的用例</h4>
+          <p class="mt-1 text-token-xs tabular-nums text-ink-muted">
+            {total > term.occurrences.length ? `共 ${total} 筆，列出 ${term.occurrences.length} 筆` : `${term.occurrences.length} 筆`}
+          </p>
+          {groups.map((g) => (
+            <section key={g.key}>
+              <h5 id={sectionId(term.id, `case-${g.key}`)} class="mt-6 text-token-base font-semibold text-ink">
+                {g.title}
+                <span class="ml-2 text-token-xs font-normal tabular-nums text-ink-muted">第 {g.volume} 輯</span>
+              </h5>
+              <ol class="mt-1">
+                {g.rows.map((o) => {
+                  const uid = `${term.id}-o${seq++}`;
+                  return <Occurrence key={uid} uid={uid} o={o} paragraph={term.paragraphs?.[o.para]} />;
+                })}
+              </ol>
+            </section>
+          ))}
+        </section>
+      ) : null}
+
+      {related.length ? (
+        <section>
+          <h4 id={sectionId(term.id, 'related')} class="mt-10 text-token-lg font-semibold text-ink">相關詞條</h4>
+          {related.map(([key, label, items]) => (
+            <section key={key}>
+              <h5 id={sectionId(term.id, `related-${key}`)} class="mt-4 text-token-base font-semibold text-ink">{label}</h5>
+              <ul class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-token-sm">
+                {items.map((r) => (
+                  <li key={r.id} class="min-w-0">
+                    <a href={termHref(r.id, r.page)} class={linkClass}>{r.de}</a>
+                    {r.zh ? <span class="ml-1.5 text-token-xs text-ink-muted">{r.zh}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </section>
+      ) : null}
+
+      {groups.length ? (
+        <section>
+          <h4 id={sectionId(term.id, 'sources')} class="mt-10 text-token-lg font-semibold text-ink">出處篇目</h4>
+          <ul class="mt-2">
+            {groups.map((g) => (
+              <li key={g.key} class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line-soft py-2 text-token-sm last:border-b-0">
+                <a href={g.pdf} target="_blank" rel="noopener" class={linkClass}>{g.title}</a>
+                <span class="text-token-xs tabular-nums text-ink-muted">第 {g.volume} 輯</span>
+                {g.translator.length ? <span class="text-token-xs text-ink-muted">譯者 {g.translator.join('、')}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+// 流中一個詞的精簡版：德文詞、首個中譯、用例筆數，並連到單頁。內容尚未到達或載入失敗時也用這一版。
+function TermBrief({ item, state, retry }) {
+  return (
+    <div class="border-b border-line-soft pb-6 pt-8" data-term-brief>
+      <h3 lang="de" class="font-display text-token-xl leading-tight hyphens-auto" data-stream-heading>
+        {item.href ? <a href={item.href} class="hover:text-accent">{item.label}</a> : item.label}
+      </h3>
+      <p class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-token-sm text-ink-muted">
+        {item.zh ? <span class="text-token-base text-ink">{item.zh}</span> : null}
+        <span class="tabular-nums">{item.n} 筆用例</span>
+        {item.href ? null : <span class="text-ink-faint">無單頁</span>}
+      </p>
+      {state === 'error' ? (
+        <p class="mt-2 text-token-sm text-ink-muted">載入失敗。<button type="button" class="text-accent underline" onClick={retry}>重試</button></p>
+      ) : null}
+    </div>
   );
 }
 
@@ -118,159 +232,176 @@ function SiteLinks() {
   );
 }
 
-// 把目前詞條捲到左欄可視範圍中央（只動左欄自己的捲動容器，不動頁面）。
-function centerCurrent() {
-  for (const el of document.querySelectorAll('[data-term-nav] [aria-current="page"]')) {
-    if (!el.offsetParent) continue;
-    let box = el.parentElement;
-    while (box && !(box.scrollHeight > box.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
-    if (!box) continue;
-    box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
-  }
+// 載入時的定位：目前詞前後的項目換入內容後，ReadingStream 以視窗頂端那一項為準維持位置，
+// 目前詞會被推離頂端。載入後的前幾秒內，讀者還沒有操作時，每一影格把目前詞校回書眉下方，
+// 讀者一有捲動、點按或按鍵就停止。
+function holdPosition(id) {
+  const t0 = performance.now();
+  const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+  let done = false;
+  const stop = () => {
+    done = true;
+    for (const name of events) window.removeEventListener(name, stop);
+  };
+  for (const name of events) window.addEventListener(name, stop, { passive: true });
+  const tick = () => {
+    if (done) return;
+    if (performance.now() - t0 > 3500) { stop(); return; }
+    const el = document.getElementById(id);
+    if (el) {
+      const want = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+      const diff = el.getBoundingClientRect().top - want;
+      if (Math.abs(diff) > 2) window.scrollBy(0, diff);
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
+
+const TERM_PATH = /^\/glossary\/(t\d+)\/?$/;
+const TERM_ROW = /^\/glossary\/\?term=(t\d+)$/;
 
 export default defineComponent({
   name: 'TermPage',
   setup() {
-    const term = inject('termData', null);
+    const stream = inject('streamData', null);
     const { scale, setScale } = useFontScale();
-    // 整段預設收合；以該筆原句的序號為鍵。
-    const openIds = shallowRef(new Set());
-    const toggle = (id) => {
-      const next = new Set(openIds.value);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      openIds.value = next;
-    };
-    onMounted(centerCurrent);
+    const mounted = ref(false);
+    onMounted(() => { mounted.value = true; });
+    const holdFrom = (id) => onMounted(() => holdPosition(id));
     // 單頁資料在載入時一次注入，站內換頁走整頁載入：pager 的點擊不交給 router。
     const leaveRouter = (e) => {
       if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.target.closest?.('a[href]')) e.stopPropagation();
     };
-    return () => {
-      if (!term) {
-        return (
-          <main class="min-h-screen bg-paper px-6 py-16 text-ink">
-            <p class="text-token-base">找不到這個詞條。<a class="text-accent underline" href="/glossary/">回德中法學關鍵詞索引</a></p>
-          </main>
-        );
-      }
-      const groups = groupByCase(term.occurrences);
-      const others = variantForms(term);
-      const total = term.occurrencesTotal ?? term.occurrences.length;
-      const related = RELATED.map(([key, label]) => [key, label, term.related?.[key] || []]).filter(([, , items]) => items.length);
-      const tocItems = [];
-      if (groups.length) {
-        tocItems.push({ id: 'uses', text: '譯文中的用例', level: 2 });
-        for (const g of groups) tocItems.push({ id: `case-${g.key}`, text: `${g.title}（第 ${g.volume} 輯）`, level: 3 });
-      }
-      if (related.length) {
-        tocItems.push({ id: 'related', text: '相關詞條', level: 2 });
-        for (const [key, label] of related) tocItems.push({ id: `related-${key}`, text: label, level: 3 });
-      }
-      if (groups.length) tocItems.push({ id: 'sources', text: '出處篇目', level: 2 });
-      let seq = 0;
-      const pagerItem = (t, label) => (t ? { href: termHref(t.id, true), title: t.zh ? `${t.de}（${t.zh}）` : t.de, label } : null);
-      return (
-        <main
-          id="main-content"
-          class="min-h-screen bg-paper pb-10 text-ink"
-          style={{ '--reader-scale': scale.value }}
-          data-term-page
-        >
-          <SiteHeader back={null} home={{ href: '/', label: '外國法裁判中譯索引' }} scale={scale.value} onScaleChange={setScale} />
-          <ArticleLayout
-            eyebrow="德中法學關鍵詞索引"
-            eyebrowBack={{ href: '/glossary/', label: '德中法學關鍵詞索引' }}
-            title={term.de}
-            navBrand={<SiteLinks />}
-            nav={<TermNav term={term} />}
-            mobileNavLabel="詞條"
-            tocLabel="本頁目次"
-            tocItems={tocItems}
-            tocKey={term.id}
-          >
-            <ul>
-              {term.translations.map((t) => (
-                <li key={t.zh} class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line-soft py-2 last:border-b-0">
-                  <span class="text-token-lg text-ink">{t.zh}</span>
-                  {t.standard ? <span class="text-token-xs font-semibold text-accent">標準譯</span> : null}
-                  {t.volumes?.length ? <span class="text-token-xs tabular-nums text-ink-faint">第 {t.volumes.join('、')} 輯</span> : null}
-                </li>
-              ))}
-            </ul>
-            {others.length ? (
-              <p class="mt-3 text-token-sm text-ink-muted">異寫：{others.join('、')}</p>
-            ) : null}
-            {term.type || term.domains?.length ? (
-              <p class="mt-1 text-token-xs text-ink-faint">{[term.type, ...(term.domains || [])].filter(Boolean).join(' · ')}</p>
-            ) : null}
-
-            {groups.length ? (
-              <section>
-                <h2 id="uses" class="mt-10 text-token-lg font-semibold text-ink">譯文中的用例</h2>
-                <p class="mt-1 text-token-xs tabular-nums text-ink-muted">
-                  {total > term.occurrences.length ? `共 ${total} 筆，列出 ${term.occurrences.length} 筆` : `${term.occurrences.length} 筆`}
-                </p>
-                {groups.map((g) => (
-                  <section key={g.key}>
-                    <h3 id={`case-${g.key}`} class="mt-6 text-token-base font-semibold text-ink">
-                      {g.title}
-                      <span class="ml-2 text-token-xs font-normal tabular-nums text-ink-muted">第 {g.volume} 輯</span>
-                    </h3>
-                    <ol class="mt-1">
-                      {g.rows.map((o) => {
-                        const id = `o${seq++}`;
-                        return <Occurrence key={id} id={id} o={o} paragraph={term.paragraphs?.[o.para]} open={openIds.value.has(id)} onToggle={toggle} />;
-                      })}
-                    </ol>
-                  </section>
-                ))}
-              </section>
-            ) : null}
-
-            {related.length ? (
-              <section>
-                <h2 id="related" class="mt-10 text-token-lg font-semibold text-ink">相關詞條</h2>
-                {related.map(([key, label, items]) => (
-                  <section key={key}>
-                    <h3 id={`related-${key}`} class="mt-4 text-token-base font-semibold text-ink">{label}</h3>
-                    <ul class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-token-sm">
-                      {items.map((r) => (
-                        <li key={r.id} class="min-w-0">
-                          <a href={termHref(r.id, r.page)} class={linkClass}>{r.de}</a>
-                          {r.zh ? <span class="ml-1.5 text-token-xs text-ink-muted">{r.zh}</span> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-              </section>
-            ) : null}
-
-            {groups.length ? (
-              <section>
-                <h2 id="sources" class="mt-10 text-token-lg font-semibold text-ink">出處篇目</h2>
-                <ul class="mt-2">
-                  {groups.map((g) => (
-                    <li key={g.key} class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-line-soft py-2 text-token-sm last:border-b-0">
-                      <a href={g.pdf} target="_blank" rel="noopener" class={linkClass}>{g.title}</a>
-                      <span class="text-token-xs tabular-nums text-ink-muted">第 {g.volume} 輯</span>
-                      {g.translator.length ? <span class="text-token-xs text-ink-muted">譯者 {g.translator.join('、')}</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-
-            <p class="mt-10 border-t border-line-soft pt-4 text-token-xs leading-relaxed text-ink-faint">
-              原句出自司法院出版之外國法裁判中譯；本站非司法院網站。
-            </p>
-            <div onClickCapture={leaveRouter}>
-              <ArticlePager prev={pagerItem(term.prev, '上一條')} next={pagerItem(term.next, '下一條')} ariaLabel="上下詞條" />
-            </div>
-          </ArticleLayout>
+    if (!stream) {
+      return () => (
+        <main class="min-h-screen bg-paper px-6 py-16 text-ink">
+          <p class="text-token-base">找不到這個詞條。<a class="text-accent underline" href="/glossary/">回德中法學關鍵詞索引</a></p>
         </main>
       );
+    }
+
+    const rows = stream.index;
+    const items = buildItems(rows, stream.id);
+    const itemById = new Map(items.map((it) => [it.id, it]));
+    const treeItems = items.map((it) => ({
+      id: it.id,
+      title: it.label,
+      // 沒有單頁的詞，沒有 JavaScript 時連到譯語表該列；有 JavaScript 時在流內捲到該處。
+      href: it.href ?? termHref(it.id, false),
+      group: letterLabel(it.group),
+      badge: it.href ? undefined : '無單頁',
+      hint: it.zh || undefined,
+    }));
+    const loadSegment = createSegmentLoader(rows, stream.fetchLetter);
+    const peekSegment = (key) => (key === `item:${stream.id}` ? { [stream.id]: stream.term } : null);
+
+    // 連結 #tNNNN（薄詞條的錨點）在載入時直接定位到該項；伺服器端與水合的第一次渲染都以單頁詞為中心，
+    // 所以只改 initialId（起點捲動），不改 ssr.around。
+    const hashId = typeof window !== 'undefined' ? decodeURIComponent(location.hash.slice(1)) : '';
+    const initialId = itemById.has(hashId) ? hashId : stream.id;
+
+    holdFrom(initialId);
+    const streamRef = shallowRef(null);
+    const activeId = ref(stream.id);
+    const loaded = shallowRef(new Map([[stream.id, stream.term]]));
+    const onLoaded = (_key, data) => {
+      const next = new Map(loaded.value);
+      for (const [id, term] of Object.entries(data)) next.set(id, term);
+      loaded.value = next;
     };
+
+    // 捲動時回寫網址：有單頁的詞換成該詞的單頁路徑；沒有單頁的詞留在目前路徑加 #編號。
+    let basePath = null;
+    const syncUrl = (item) => {
+      if (item.href) { basePath = item.href; return item.href; }
+      return `${basePath ?? location.pathname}#${item.id}`;
+    };
+    // 左欄點選：在流內捲到該項，到位後回寫網址（捲動期間 ReadingStream 不寫網址）。
+    const selectTerm = async (id) => {
+      await streamRef.value?.scrollTo(id);
+      const item = itemById.get(id);
+      if (item) history.replaceState(history.state, '', syncUrl(item));
+    };
+    // 網址列直接改 #編號（同一文件內的導覽）時，流內捲到該項。
+    const onHashChange = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (itemById.has(id) && id !== activeId.value) selectTerm(id);
+    };
+    onMounted(() => window.addEventListener('hashchange', onHashChange));
+    onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange));
+    const resolveAnchor = (raw) => (itemById.has(raw) ? raw : null);
+    const interceptLink = (href) => {
+      const m = href.match(TERM_PATH) || href.match(TERM_ROW);
+      return m && itemById.has(m[1]) ? m[1] : null;
+    };
+
+    const head = computed(() => {
+      const item = itemById.get(activeId.value);
+      return item ? [{ label: letterLabel(item.group) }, { label: item.label }] : [{ label: '詞條' }];
+    });
+    const toc = computed(() => tocOf(loaded.value.get(activeId.value)));
+    const pagerItem = (t, label) => (t ? { href: termHref(t.id, true), title: t.zh ? `${t.de}（${t.zh}）` : t.de, label } : null);
+
+    return () => (
+      <main
+        id="main-content"
+        class="min-h-screen bg-paper pb-10 text-ink"
+        style={{ '--reader-scale': scale.value }}
+        data-term-page
+      >
+        <SiteHeader back={null} currentTitle="德中法學關鍵詞索引" home={{ href: '/', label: '外國法裁判中譯索引' }} scale={scale.value} onScaleChange={setScale} />
+        <ArticleLayout
+          eyebrow="德中法學關鍵詞索引"
+          eyebrowBack={{ href: '/glossary/', label: '德中法學關鍵詞索引' }}
+          readingNav
+          brandLabel="外國法裁判中譯索引"
+          navBrand={<SiteLinks />}
+          nav={(
+            <BookTree
+              items={treeItems}
+              activeId={activeId.value}
+              label="德文詞條"
+              searchPlaceholder="搜尋德文詞…"
+              linkWithSelect
+              defaultExpanded="active"
+              onSelect={selectTerm}
+            />
+          )}
+          mobileNavLabel="詞條"
+          tocLabel="本詞目次"
+          tocItems={toc.value}
+          tocKey={activeId.value}
+          scanHeadings={false}
+        >
+          <RunningHead items={head.value} label="目前位置" />
+          <ReadingStream
+            ref={streamRef}
+            items={items}
+            loadSegment={loadSegment}
+            peekSegment={peekSegment}
+            ssr={{ around: stream.id, before: 3, after: 3 }}
+            initialId={initialId}
+            activeId={activeId.value}
+            syncUrl={syncUrl}
+            resolveAnchor={resolveAnchor}
+            interceptLink={interceptLink}
+            {...{ 'onUpdate:activeId': (id) => { if (id) activeId.value = id; }, onLoaded }}
+            v-slots={{
+              item: ({ item, data }) => <TermEntry term={data} initial={item.id === stream.id} />,
+              skeleton: ({ item, state, retry }) => <TermBrief item={item} state={state} retry={retry} />,
+            }}
+          />
+          {mounted.value ? null : (
+            <div onClickCapture={leaveRouter}>
+              <ArticlePager prev={pagerItem(stream.prev, '上一條')} next={pagerItem(stream.next, '下一條')} ariaLabel="上下詞條" />
+            </div>
+          )}
+          <p class="mt-10 border-t border-line-soft pt-4 text-token-xs leading-relaxed text-ink-faint">
+            原句出自司法院出版之外國法裁判中譯；本站非司法院網站。
+          </p>
+        </ArticleLayout>
+      </main>
+    );
   },
 });

@@ -1,0 +1,118 @@
+// 詞條閱讀流的資料層：清單、分段 JSON 與水合時共用的取段函式。
+// 建置（scripts/render-static.mjs）與開發模式（src/main.jsx）走同一支，排序與字母分組沿用 term-nav.js。
+import { letterOf, sortTerms } from './term-nav.js';
+
+export const STREAM_DIR = '/glossary/stream/';
+export const streamFile = (letter) => `${STREAM_DIR}${letter === '#' ? '_' : letter}.json`;
+export const INDEX_FILE = `${STREAM_DIR}index.json`;
+
+const OCC_KEYS = ['title', 'translator', 'volume', 'printedPage', 'pdfPage', 'pfid', 'pdf', 'snippet', 'hit', 'keywords', 'narrative', 'para', 'sentence', 'sentenceHit'];
+
+// 流渲染需要的欄位；null 與未用到的欄位不進 JSON。
+export function slimTerm(term) {
+  const occurrences = term.occurrences.map((o) => {
+    const out = {};
+    for (const k of OCC_KEYS) if (o[k] !== null && o[k] !== undefined) out[k] = o[k];
+    return out;
+  });
+  const out = {
+    id: term.id,
+    de: term.de,
+    forms: term.forms,
+    translations: term.translations,
+    type: term.type,
+    domains: term.domains,
+    indexable: term.indexable !== false,
+    occurrences,
+  };
+  if (term.occurrencesTotal != null) out.occurrencesTotal = term.occurrencesTotal;
+  if (term.related) out.related = term.related;
+  return out;
+}
+
+const firstZh = (t) => t.translations[0]?.zh ?? '';
+
+// 清單列：[編號, 德文, 首個中譯, 用例筆數, 有單頁(1/0)]，依德文字母序。
+export function buildIndex(terms) {
+  return sortTerms(terms).map((t) => [t.id, t.de, firstZh(t), t.occurrencesTotal ?? t.occurrences.length, t.indexable === false ? 0 : 1]);
+}
+
+// 每個字母一段：{ letter, terms: {id: slimTerm}, paragraphs: {段落編號: 全文} }。段落在段內只存一份。
+export function buildSegments(terms, paragraphsAll) {
+  const segments = new Map();
+  for (const term of sortTerms(terms)) {
+    const letter = letterOf(term.de);
+    if (!segments.has(letter)) segments.set(letter, { letter, terms: {}, paragraphs: {} });
+    const seg = segments.get(letter);
+    seg.terms[term.id] = slimTerm(term);
+    for (const o of term.occurrences) if (o.para && paragraphsAll[o.para]) seg.paragraphs[o.para] = paragraphsAll[o.para].text;
+  }
+  return segments;
+}
+
+// 段內的詞條各自帶上自己用到的段落：{ text }。
+export function expandSegment(seg) {
+  const out = {};
+  for (const [id, term] of Object.entries(seg.terms)) {
+    const paragraphs = {};
+    for (const o of term.occurrences) if (o.para && seg.paragraphs[o.para] !== undefined) paragraphs[o.para] = { text: seg.paragraphs[o.para] };
+    out[id] = { ...term, paragraphs };
+  }
+  return out;
+}
+
+export function termWithParagraphs(term, paragraphsAll) {
+  const paragraphs = {};
+  for (const o of term.occurrences) if (o.para && paragraphsAll[o.para]) paragraphs[o.para] = { text: paragraphsAll[o.para].text };
+  return { ...slimTerm(term), paragraphs };
+}
+
+// 單項佔位高度（px）：依 2026-12 在寬 1440 與 390 的實測，完整版約為 600 加每筆用例 125（窄螢幕較高），筆數封頂 12。
+const estimateOf = (n) => 650 + 140 * Math.min(n, 12);
+// 單頁網址上下各這麼多項，在伺服器端輸出精簡版。
+export const SSR_NEIGHBORS = 3;
+
+// 把清單列轉成 ReadingStream 的 items。目前詞與前後各 SSR_NEIGHBORS 項自成一段（key 為 item:<編號>），
+// 讓伺服器端與水合時的第一次渲染只涉及這幾項；其餘按字母分段。
+export function buildItems(rows, initialId) {
+  const at = rows.findIndex((r) => r[0] === initialId);
+  return rows.map(([id, de, zh, n, page], i) => {
+    const letter = letterOf(de);
+    const near = at >= 0 && Math.abs(i - at) <= SSR_NEIGHBORS;
+    return {
+      id,
+      label: de,
+      zh,
+      n,
+      group: letter,
+      segment: near ? `item:${id}` : letter,
+      href: page ? `/glossary/${id}/` : undefined,
+      level: 3,
+      estimate: estimateOf(n),
+    };
+  });
+}
+
+// loadSegment：fetchLetter(letter) 回傳該字母的段內容（JSON 原樣）。同一字母只取一次。
+export function createSegmentLoader(rows, fetchLetter) {
+  const letterOfId = new Map(rows.map(([id, de]) => [id, letterOf(de)]));
+  const cache = new Map();
+  const letterData = (letter) => {
+    if (!cache.has(letter)) {
+      const p = fetchLetter(letter).then(expandSegment);
+      p.catch(() => cache.delete(letter));
+      cache.set(letter, p);
+    }
+    return cache.get(letter);
+  };
+  return async (key) => {
+    if (key.startsWith('item:')) {
+      const id = key.slice(5);
+      const all = await letterData(letterOfId.get(id));
+      return { [id]: all[id] };
+    }
+    return letterData(key);
+  };
+}
+
+export const letterLabel = (letter) => (letter === '#' ? '其他' : letter);
