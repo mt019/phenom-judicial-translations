@@ -21,7 +21,7 @@ npm run dev
 
 - `/`：報告、案件與譯者檢索。
 - `/glossary/`：德中法學譯語表，每個德文詞連到單頁。
-- `/glossary/<編號>/`：詞條單頁，列出各中譯與譯文中的原句，並連到 PDF 的該頁。
+- `/glossary/<德文詞>/`：詞條單頁（變音字母以百分比編碼，如 `/glossary/Abw%C3%A4gung/`；錨點為 `#<德文詞>`），列出各中譯與譯文中的原句，並連到 PDF 的該頁。
 - `/404.html`：可操作的站內尋路頁。
 
 PDF 不進 Pages artifact；snapshot 只帶由官方 `pfid`／文件 ID 組成的穩定 R2 key。

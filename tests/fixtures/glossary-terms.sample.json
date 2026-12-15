@@ -8,6 +8,8 @@
  "terms": [
   {
    "id": "t0001",
+   "slug": "Abfallbehandlungsanlage",
+   "slugHistory": [],
    "de": "Abfallbehandlungsanlage",
    "forms": [
     "Abfallbehandlungsanlage"
@@ -73,6 +75,10 @@
   },
   {
    "id": "t0036",
+   "slug": "Allgemeine-Handlungsfreiheit",
+   "slugHistory": [
+    "Allgemeine-Handlungsfreyheit"
+   ],
    "de": "Allgemeine Handlungsfreiheit",
    "forms": [
     "Allgemeine Handlungsfreiheit",
@@ -171,6 +177,8 @@
   },
   {
    "id": "t0010",
+   "slug": "absolute-Person-der-Zeitgeschichte",
+   "slugHistory": [],
    "de": "absolute Person der Zeitgeschichte",
    "forms": [
     "absolute Person der Zeitgeschichte"
@@ -236,6 +244,8 @@
   },
   {
    "id": "t0002",
+   "slug": "Abgabe",
+   "slugHistory": [],
    "de": "Abgabe",
    "forms": [
     "Abgabe"
@@ -303,6 +313,8 @@
   },
   {
    "id": "t0008",
+   "slug": "Ablehnungsbescheid",
+   "slugHistory": [],
    "de": "Ablehnungsbescheid",
    "forms": [
     "Ablehnungsbescheid"
@@ -346,9 +358,5 @@
    ],
    "indexable": true
   }
- ],
- "retired": {
-  "t9998": "t0001",
-  "t9999": null
- }
+ ]
 }

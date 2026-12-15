@@ -14,6 +14,7 @@ import {
 import data from '../data/generated/glossary.json';
 import termIndex from '../data/generated/glossary-index.json';
 import TermRow from './_jirs-glossary/TermRow';
+import { termHref as slugHref } from '../term-stream.js';
 import { FacetFilterBar as FacetBar } from '@phenomcanvas/ui-vue';
 import ClusterView from './_jirs-glossary/ClusterView';
 import RulingsView from './_jirs-glossary/RulingsView';
@@ -29,11 +30,11 @@ const TABS = [
 ];
 
 const LIST_CAP = 400;
-const termIdOf = (t) => termIndex.formToId[t.de] || null;
+const termSlugOf = (t) => termIndex.formToSlug[t.de] || null;
 // 每個詞條各有單頁。
 const termHref = (t) => {
-  const id = termIdOf(t);
-  return id ? `/glossary/${id}/` : null;
+  const slug = termSlugOf(t);
+  return slug ? slugHref(slug) : null;
 };
 
 export default defineComponent({
@@ -69,14 +70,14 @@ export default defineComponent({
     setTab('search');
   };
 
-  // ?term=<編號>：只顯示該詞條的列。水合後才讀網址，伺服器端與首次渲染一律是完整列表。
+  // ?term=<slug>（德文詞轉成的網址片段）：只顯示該詞條的列。水合後才讀網址，伺服器端與首次渲染一律是完整列表。
   const route = useRoute();
   const router = useRouter();
   const termId = ref('');
   const applyTermParam = () => {
     const raw = route.query.term;
     const id = (Array.isArray(raw) ? raw[0] : raw) || '';
-    if (!id || !terms.some((t) => termIdOf(t) === id)) { termId.value = ''; return; }
+    if (!id || !terms.some((t) => termSlugOf(t) === id)) { termId.value = ''; return; }
     termId.value = id;
     q.value = '';
     setSel(Object.fromEntries(facets.value.map((f) => [f.key, new Set()])));
@@ -91,7 +92,7 @@ export default defineComponent({
   };
 
   const filtered = computed(() => {
-    if (termId.value) return terms.filter((t) => termIdOf(t) === termId.value);
+    if (termId.value) return terms.filter((t) => termSlugOf(t) === termId.value);
     const needle = q.value.trim().toLowerCase();
     return terms.filter((t) => {
       if (!passFacets(t, facets.value, sel.value)) return false;

@@ -62,4 +62,5 @@ export function variantForms(term) {
   return out;
 }
 
-export const termPath = (id) => `/glossary/${id}/`;
+// 詞條網址路徑，slug 百分比編碼（canonical、sitemap、JSON-LD 都用這一份）。
+export const termPath = (slug) => `/glossary/${encodeURIComponent(slug)}/`;

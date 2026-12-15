@@ -190,6 +190,28 @@ try {
   await p.keyboard.press('Escape');
   record('Font size and named appearance palette persist after SSR reload');
 
+  // 詞條單頁：網址與錨點用德文詞（slug）；變音字母以百分比編碼或原字元請求都到同一頁，錨點定位，舊編號網址回 404。
+  {
+    const terms = readData('glossary-terms').terms;
+    const bySlug = new Map(terms.map(t => [t.slug, t]));
+    const pick = bySlug.has('Abwägung') ? 'Abwägung' : terms[0].slug;
+    const tp = await desktop.newPage();
+    for (const path of [`glossary/${pick}/`, `glossary/${encodeURIComponent(pick)}/`]) {
+      await load(tp, path);
+      assert.equal(await tp.locator('h1').first().innerText(), bySlug.get(pick).de);
+      assert.equal(new URL(tp.url()).pathname, `/glossary/${encodeURIComponent(pick)}/`);
+    }
+    const sectionIds = await tp.evaluate(s => ['uses', 'sources'].map(n => Boolean(document.getElementById(`${s}--${n}`))), pick);
+    assert.deepEqual(sectionIds, [true, true]);
+    const other = terms.find(t => t.slug !== pick && /[ÄÖÜäöüß]/.test(t.slug)).slug;
+    await tp.goto('about:blank'); // 只差 hash 的導覽是同文件導覽，不會回傳 response
+    await load(tp, `glossary/${encodeURIComponent(pick)}/#${encodeURIComponent(other)}`);
+    await until(async () => decodeURIComponent(new URL(tp.url()).pathname) === `/glossary/${other}/`, `hash ${other} writes its page url`);
+    assert.equal((await desktop.request.get(url('glossary/t0001/'))).status(), 404);
+    await tp.close();
+    record('Term pages use German-word slugs: encoded and raw paths, section anchors, hash locating, numeric ids return 404');
+  }
+
   if (local) {
     skipped.push({ group: 'PDF delivery and modal controls', reason: 'Local Pages preview has no private R2 binding; this group must pass on the public deployment.' });
   } else {

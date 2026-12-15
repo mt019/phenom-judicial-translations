@@ -2,6 +2,15 @@
 // 建置（scripts/render-static.mjs）與開發模式（src/main.jsx）走同一支，排序與字母分組沿用 term-nav.js。
 import { letterOf, sortTerms } from './term-nav.js';
 
+// 詞條的前端識別是 slug；網址與 href 一律百分比編碼（slug 只含字母、數字、-、_ 與組合記號）。
+export const termHref = (slug) => `/glossary/${encodeURIComponent(slug)}/`;
+// 從網址路徑取回 slug；非詞條路徑或編碼損壞回傳 null。
+export function slugFromPath(pathname) {
+  const m = /^\/glossary\/([^/]+)\/?$/.exec(pathname);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]).normalize('NFC'); } catch { return null; }
+}
+
 export const STREAM_DIR = '/glossary/stream/';
 export const streamFile = (letter) => `${STREAM_DIR}${letter === '#' ? '_' : letter}.json`;
 export const INDEX_FILE = `${STREAM_DIR}index.json`;
@@ -16,7 +25,7 @@ export function slimTerm(term) {
     return out;
   });
   const out = {
-    id: term.id,
+    id: term.slug,
     de: term.de,
     forms: term.forms,
     translations: term.translations,
@@ -26,15 +35,17 @@ export function slimTerm(term) {
     occurrences,
   };
   if (term.occurrencesTotal != null) out.occurrencesTotal = term.occurrencesTotal;
-  if (term.related) out.related = term.related;
+  if (term.related) {
+    out.related = Object.fromEntries(Object.entries(term.related).map(([k, list]) => [k, list.map((r) => ({ id: r.slug, de: r.de, zh: r.zh, page: r.page }))]));
+  }
   return out;
 }
 
 const firstZh = (t) => t.translations[0]?.zh ?? '';
 
-// 清單列：[編號, 德文, 首個中譯, 用例筆數]，依德文字母序。每個詞條各有單頁。
+// 清單列：[slug, 德文, 首個中譯, 用例筆數]，依德文字母序。每個詞條各有單頁。
 export function buildIndex(terms) {
-  return sortTerms(terms).map((t) => [t.id, t.de, firstZh(t), t.occurrencesTotal ?? t.occurrences.length]);
+  return sortTerms(terms).map((t) => [t.slug, t.de, firstZh(t), t.occurrencesTotal ?? t.occurrences.length]);
 }
 
 // 每個字母一段：{ letter, terms: {id: slimTerm}, paragraphs: {段落編號: 全文} }。段落在段內只存一份。
@@ -44,7 +55,7 @@ export function buildSegments(terms, paragraphsAll) {
     const letter = letterOf(term.de);
     if (!segments.has(letter)) segments.set(letter, { letter, terms: {}, paragraphs: {} });
     const seg = segments.get(letter);
-    seg.terms[term.id] = slimTerm(term);
+    seg.terms[term.slug] = slimTerm(term);
     for (const o of term.occurrences) if (o.para && paragraphsAll[o.para]) seg.paragraphs[o.para] = paragraphsAll[o.para].text;
   }
   return segments;
@@ -72,7 +83,7 @@ const estimateOf = (n) => 650 + 140 * Math.min(n, 12);
 // 單頁網址上下各這麼多項，在伺服器端輸出精簡版。
 export const SSR_NEIGHBORS = 3;
 
-// 把清單列轉成 ReadingStream 的 items。目前詞與前後各 SSR_NEIGHBORS 項自成一段（key 為 item:<編號>），
+// 把清單列轉成 ReadingStream 的 items。目前詞與前後各 SSR_NEIGHBORS 項自成一段（key 為 item:<slug>），
 // 讓伺服器端與水合時的第一次渲染只涉及這幾項；其餘按字母分段。
 export function buildItems(rows, initialId) {
   const at = rows.findIndex((r) => r[0] === initialId);
@@ -86,7 +97,7 @@ export function buildItems(rows, initialId) {
       n,
       group: letter,
       segment: near ? `item:${id}` : letter,
-      href: `/glossary/${id}/`,
+      href: termHref(id),
       level: 3,
       estimate: estimateOf(n),
     };

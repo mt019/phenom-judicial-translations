@@ -54,15 +54,15 @@ if (!parasData || typeof parasData !== 'object' || !Object.keys(parasData).lengt
 }
 for (const term of termsData.terms) {
   for (const o of term.occurrences) {
-    if (o.para && !parasData[o.para]) throw new Error(`詞條 ${term.id} 的段落 ${o.para} 不在 glossary-paragraphs.json`);
+    if (o.para && !parasData[o.para]) throw new Error(`詞條 ${term.slug} 的段落 ${o.para} 不在 glossary-paragraphs.json`);
   }
 }
 await writeFile(path.join(target, 'glossary-paragraphs.json'), parasBody);
-// /glossary/ 大表只需要德文寫法到編號的對照，不載入原句。
-const formToId = {};
+// /glossary/ 大表只需要德文寫法到 slug 的對照，不載入原句。
+const formToSlug = {};
 for (const term of termsData.terms) {
-  for (const form of [term.de, ...(term.forms || [])]) if (form && !(form in formToId)) formToId[form] = term.id;
+  for (const form of [term.de, ...(term.forms || [])]) if (form && !(form in formToSlug)) formToSlug[form] = term.slug;
 }
-await writeFile(path.join(target, 'glossary-index.json'), JSON.stringify({ formToId }));
+await writeFile(path.join(target, 'glossary-index.json'), JSON.stringify({ formToSlug }));
 process.stdout.write(`terms source: ${termsSource === termsInSnapshot ? 'snapshot' : 'fixture'} (${termsData.terms.length})\n`);
 process.stdout.write(`prepared foreignlaw data ${manifest.dataCommit.slice(0, 12)}\n`);

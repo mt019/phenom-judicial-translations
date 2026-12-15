@@ -1,11 +1,12 @@
-// 詞條閱讀流：網址 /glossary/tNNNN/ 初始停在該詞，往下捲接後面的詞、往上捲接前面的詞，
+// 詞條閱讀流：網址 /glossary/<德文詞>/（slug，百分比編碼）初始停在該詞，往下捲接後面的詞、往上捲接前面的詞，
 // 每個詞呈現一個德文詞、各中譯，以及譯文中實際用到這個詞的原句。
 // 目前詞的完整內容與前後各 3 項的清單由伺服器端輸出（SSR 時由 render 注入，水合時取自頁內 JSON 與共用清單），
 // 其餘各項按字母分段載入。
 import { computed, defineComponent, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { AccordionItem, ArticleLayout, ArticlePager, BookTree, ReadingStream, RunningHead, SiteHeader, useFontScale } from '@phenomcanvas/ui-vue';
+import NotFound from '../NotFound.vue';
 import { variantForms } from '../site-seo.js';
-import { buildItems, createSegmentLoader, letterLabel, windowTreeItems } from '../term-stream.js';
+import { buildItems, createSegmentLoader, letterLabel, slugFromPath, termHref, windowTreeItems } from '../term-stream.js';
 
 const MARK_STYLE = 'background:var(--tone-rose-bg);color:inherit;padding:0 .12em;border-radius:2px';
 
@@ -72,7 +73,6 @@ const Occurrence = defineComponent({
   },
 });
 
-const termHref = (id) => `/glossary/${id}/`;
 const linkClass = 'text-accent underline decoration-line underline-offset-2';
 // 德文複合詞可長到 39 個字元：窄螢幕縮一級字，並標 lang="de" 讓瀏覽器依德文規則斷字。
 const TITLE_CLASS = 'font-display text-token-xl leading-tight hyphens-auto sm:text-token-2xl lg:text-token-3xl';
@@ -94,7 +94,7 @@ function groupByCase(occurrences) {
   return [...groups.values()];
 }
 
-// 流內各項的錨點：編號加段名，同一頁內各詞不重複。
+// 流內各項的錨點：slug 加段名（#Duldung--uses），同一頁內各詞不重複。
 const sectionId = (termId, name) => `${termId}--${name}`;
 
 // 單一詞條的目次（右欄）：用例、相關詞條、出處篇目。
@@ -257,7 +257,10 @@ function holdPosition(id) {
   requestAnimationFrame(tick);
 }
 
-const TERM_PATH = /^\/glossary\/(t\d+)\/?$/;
+// 網址列的 hash 取出 slug；編碼損壞時回傳空字串。
+const decodeHash = (hash) => {
+  try { return decodeURIComponent(hash.replace(/^#/, '')).normalize('NFC'); } catch { return ''; }
+};
 
 export default defineComponent({
   name: 'TermPage',
@@ -272,11 +275,8 @@ export default defineComponent({
       if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.target.closest?.('a[href]')) e.stopPropagation();
     };
     if (!stream) {
-      return () => (
-        <main class="min-h-screen bg-paper px-6 py-16 text-ink">
-          <p class="text-token-base">找不到這個詞條。<a class="text-accent underline" href="/glossary/">回德中法學關鍵詞索引</a></p>
-        </main>
-      );
+      // 沒有對應詞條的 /glossary/<任意字串>/ 由主機回 404.html；這裡輸出與 404.html 預先渲染相同的畫面，水合才不會不符。
+      return () => <NotFound />;
     }
 
     const rows = stream.index;
@@ -306,13 +306,13 @@ export default defineComponent({
     const loadSegment = createSegmentLoader(rows, stream.fetchLetter);
     const peekSegment = (key) => (key === `item:${stream.id}` ? { [stream.id]: stream.term } : null);
 
-    // 舊連結 /glossary/tNNNN/#tMMMM 在載入時直接定位到 tMMMM；伺服器端與水合的第一次渲染都以單頁詞為中心，
+    // 連結 /glossary/<詞甲>/#<詞乙> 在載入時直接定位到詞乙；伺服器端與水合的第一次渲染都以單頁詞為中心，
     // 所以只改 initialId（起點捲動），不改 ssr.around。
-    const hashId = typeof window !== 'undefined' ? decodeURIComponent(location.hash.slice(1)) : '';
+    const hashId = typeof window !== 'undefined' ? decodeHash(location.hash) : '';
     const initialId = itemById.has(hashId) ? hashId : stream.id;
 
     holdFrom(initialId);
-    // 以舊錨點進入時，網址換成該詞的單頁路徑。
+    // 以他詞的錨點進入時，網址換成該詞的單頁路徑。
     if (initialId !== stream.id) onMounted(() => history.replaceState(history.state, '', itemById.get(initialId).href));
     const streamRef = shallowRef(null);
     const activeId = ref(stream.id);
@@ -331,17 +331,17 @@ export default defineComponent({
       const item = itemById.get(id);
       if (item) history.replaceState(history.state, '', syncUrl(item));
     };
-    // 網址列直接改 #編號（同一文件內的導覽）時，流內捲到該項。
+    // 網址列直接改 #<德文詞>（同一文件內的導覽）時，流內捲到該項。
     const onHashChange = () => {
-      const id = decodeURIComponent(location.hash.slice(1));
+      const id = decodeHash(location.hash);
       if (itemById.has(id) && id !== activeId.value) selectTerm(id);
     };
     onMounted(() => window.addEventListener('hashchange', onHashChange));
     onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange));
     const resolveAnchor = (raw) => (itemById.has(raw) ? raw : null);
     const interceptLink = (href) => {
-      const m = href.match(TERM_PATH);
-      return m && itemById.has(m[1]) ? m[1] : null;
+      const slug = slugFromPath(href);
+      return slug && itemById.has(slug) ? slug : null;
     };
 
     const head = computed(() => {

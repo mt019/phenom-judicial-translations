@@ -28,7 +28,6 @@ const escapeHtml = (value) => value
   .replaceAll('>', '&gt;');
 const jsonForHtml = (value) => JSON.stringify(value)
   .replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
-const encodePath = (p) => p.split('/').map((seg) => encodeURIComponent(seg)).join('/');
 
 const siteNode = {
   '@type': 'WebSite',
@@ -82,16 +81,17 @@ const isThin = (term) => term.indexable === false;
 const pageTerms = termsData.terms.filter((term) => !isThin(term));
 const thinTerms = termsData.terms.filter(isThin);
 for (const term of termsData.terms) {
-  const url = `${ORIGIN}${termPath(term.id)}`;
+  const url = `${ORIGIN}${termPath(term.slug)}`;
   const description = termDescription(term);
   const alt = [...new Set([...term.translations.map((t) => t.zh), ...seo.variantForms(term)])];
   pages.push({
-    route: termPath(term.id),
-    file: `glossary/${term.id}/index.html`,
+    route: termPath(term.slug),
+    // 檔名用 slug 的 NFC 原字元；請求端的百分比編碼由主機解碼後對檔。
+    file: `glossary/${term.slug}/index.html`,
     status: 200,
     title: termTitle(term),
     description,
-    term: (({ prev, next }) => ({ id: term.id, term: stream.termWithParagraphs(term, paragraphsAll), prev, next }))(termNavFor(term)),
+    term: (({ prev, next }) => ({ id: term.slug, term: stream.termWithParagraphs(term, paragraphsAll), prev, next }))(termNavFor(term)),
     indexable: !isThin(term),
     robots: isThin(term) ? 'noindex,follow' : undefined,
     graph: [
@@ -170,17 +170,25 @@ for (const s of streamStats) console.log(`stream/${s.name.padEnd(11)} ${String(s
 // sitemap：只收可索引的頁。
 const urls = pages
   .filter((p) => p.status === 200 && p.indexable !== false)
-  .map((p) => `<url><loc>${ORIGIN}${encodePath(p.route)}</loc><lastmod>${lastmod}</lastmod></url>`);
+  .map((p) => `<url><loc>${ORIGIN}${p.route}</loc><lastmod>${lastmod}</lastmod></url>`);
 const urlset = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>\n`;
 await writeFile(path.join(dist, 'sitemap-0.xml'), urlset);
 await writeFile(path.join(dist, 'sitemap.xml'), urlset);
 await writeFile(path.join(dist, 'sitemap-index.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${ORIGIN}/sitemap-0.xml</loc><lastmod>${lastmod}</lastmod></sitemap></sitemapindex>\n`);
 
-// 已併入或已停用的舊編號。
+// 德文詞拼法修正後的舊 slug：由資料倉記錄的 slugHistory 產生 301（帶斜線與不帶斜線各一條）。
+// 編號網址 /glossary/tNNNN/ 於 2026-12-15 撤除，不轉址。
+const REDIRECT_LIMIT = 2000; // Cloudflare Pages _redirects 靜態規則上限
 const redirects = [];
-for (const [oldId, target] of Object.entries(termsData.retired || {})) {
-  const to = target ? termPath(target) : '/glossary/';
-  redirects.push(`/glossary/${oldId} ${to} 301`, `/glossary/${oldId}/ ${to} 301`);
+for (const term of termsData.terms) {
+  for (const old of term.slugHistory ?? []) {
+    const from = `/glossary/${encodeURIComponent(old)}`;
+    const to = termPath(term.slug);
+    redirects.push(`${from} ${to} 301`, `${from}/ ${to} 301`);
+  }
+}
+if (redirects.length > REDIRECT_LIMIT) {
+  throw new Error(`_redirects 共 ${redirects.length} 條，超過 Cloudflare Pages 靜態規則上限 ${REDIRECT_LIMIT}`);
 }
 await writeFile(path.join(dist, '_redirects'), `${redirects.join('\n')}${redirects.length ? '\n' : ''}`);
 
@@ -189,7 +197,7 @@ const llms = `# ${SITE_SEO.name}
 
 > ${SITE_SEO.description}
 
-網址規則：每個德文詞各有一頁，網址為 ${ORIGIN}/glossary/<編號>/，例如 ${ORIGIN}${termPath(pageTerms[0].id)}。頁面列出該詞的中譯，以及譯文中實際用到這個詞的原句與 PDF 頁碼。其中 ${pageTerms.length.toLocaleString('en-US')} 個詞的頁面列入 sitemap 供搜尋引擎收錄；另 ${thinTerms.length.toLocaleString('en-US')} 個詞只在篇首關鍵詞表出現或用例過少，頁面可開啟，但標為 noindex，不在 sitemap。已併入他詞的舊編號轉到併入後的詞條頁。譯語表 ${ORIGIN}/glossary/ 另可依德文或中文檢索全部詞條。
+網址規則：每個德文詞各有一頁，網址為 ${ORIGIN}/glossary/<德文詞>/（變音字母以百分比編碼表示），例如 ${ORIGIN}${termPath(pageTerms[0].slug)}。頁面列出該詞的中譯，以及譯文中實際用到這個詞的原句與 PDF 頁碼。其中 ${pageTerms.length.toLocaleString('en-US')} 個詞的頁面列入 sitemap 供搜尋引擎收錄；另 ${thinTerms.length.toLocaleString('en-US')} 個詞只在篇首關鍵詞表出現或用例過少，頁面可開啟，但標為 noindex，不在 sitemap。譯語表 ${ORIGIN}/glossary/ 另可依德文或中文檢索全部詞條。
 
 ## 主要頁面
 

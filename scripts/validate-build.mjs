@@ -58,16 +58,32 @@ const pageTerms = termsData.terms.filter((t) => t.indexable !== false);
 const thinTerms = termsData.terms.filter((t) => t.indexable === false);
 if (htmlFiles.length < termsData.terms.length + 3) fail(`HTML 檔數 ${htmlFiles.length} 少於預期 ${termsData.terms.length + 3}`);
 const ORIGIN = 'https://judicial-translations.phenomcanvas.com';
+const { termPath } = await import(pathToFileURL(path.join(repo, 'src/site-seo.js')));
+// 詞條網址用德文詞（slug）：slug 必須唯一（不分大小寫）、不與 dist/glossary 下的固定目錄相撞，且頁面與資料裡不得再出現編號網址。
+{
+  const seenSlug = new Map();
+  for (const t of termsData.terms) {
+    if (typeof t.slug !== 'string' || !t.slug) fail(`詞條 ${t.id} 沒有 slug`);
+    if (t.slug !== t.slug.normalize('NFC')) fail(`slug 不是 NFC：${t.slug}`);
+    if (/[%?#/\s]/.test(t.slug)) fail(`slug 含不允許字元：${t.slug}`);
+    if (t.slug.toLowerCase() === 'stream' || t.slug.toLowerCase().startsWith('group-')) fail(`slug 與固定目錄或群組錨點相撞：${t.slug}`);
+    const k = t.slug.toLowerCase();
+    if (seenSlug.has(k)) fail(`slug 不分大小寫撞號：${t.slug} 與 ${seenSlug.get(k)}`);
+    seenSlug.set(k, t.slug);
+  }
+}
+const TERM_ID_LEAK = /\/glossary\/t\d{4}\b|\bid="t\d{4}\b|#t\d{4}\b/;
 let indexableCount = 0;
 for (const f of htmlFiles) {
   const html = await readFile(f, 'utf8');
   const rel = path.relative(dist, f);
   const title = (html.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
   if (!title) fail(`${rel} 沒有 title`);
+  if (TERM_ID_LEAK.test(html)) fail(`${rel} 含編號網址或編號錨點`);
   if (/Phenom/i.test(title) || /og:(title|site_name)" content="[^"]*Phenom/i.test(html)) fail(`${rel} 的 title 或 og 含「Phenom」`);
 }
 for (const term of termsData.terms) {
-  const rel = `glossary/${term.id}/index.html`;
+  const rel = `glossary/${term.slug}/index.html`;
   if (!existsSync(path.join(dist, rel))) fail(`缺詞條頁 ${rel}`);
   const thin = term.indexable === false;
   const html = await read(rel);
@@ -76,7 +92,8 @@ for (const term of termsData.terms) {
   if (!thin && !term.occurrences.some((o) => o.narrative)) fail(`${rel} 沒有敘述句原句`);
   if (html.includes('無單頁')) fail(`${rel} 仍有「無單頁」標示`);
   if (term.occurrences.length && !/<ol[^>]*>(?:<!--[\s\S]*?-->|\s)*<li/.test(html)) fail(`${rel} 沒有原句`);
-  if (!html.includes(`<link rel="canonical" href="${ORIGIN}/glossary/${term.id}/">`)) fail(`${rel} canonical`);
+  if (!html.includes(`<meta property="og:url" content="${ORIGIN}${termPath(term.slug)}">`)) fail(`${rel} og:url`);
+  if (!html.includes(`<link rel="canonical" href="${ORIGIN}${termPath(term.slug)}">`)) fail(`${rel} canonical`);
   if (!html.includes('"@type":"DefinedTerm"')) fail(`${rel} 缺 DefinedTerm`);
   const plain = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
   for (const o of term.occurrences) {
@@ -102,7 +119,7 @@ for (const term of termsData.terms) {
   const sorted = sortTerms(termsData.terms);
   const index = JSON.parse(await read('glossary/stream/index.json'));
   if (index.rows.length !== sorted.length) fail(`stream/index.json 列數 ${index.rows.length} 與詞條數 ${sorted.length} 不符`);
-  sorted.forEach((t, i) => { if (index.rows[i][0] !== t.id || index.rows[i][1] !== t.de) fail(`stream/index.json 第 ${i} 列不是 ${t.id}`); });
+  sorted.forEach((t, i) => { if (index.rows[i][0] !== t.slug || index.rows[i][1] !== t.de) fail(`stream/index.json 第 ${i} 列不是 ${t.slug}`); });
   const letters = [...new Set(sorted.map((t) => letterOf(t.de)))];
   const seenLetters = [];
   for (const t of sorted) { const l = letterOf(t.de); if (seenLetters[seenLetters.length - 1] !== l) seenLetters.push(l); }
@@ -113,26 +130,29 @@ for (const term of termsData.terms) {
     const expected = sorted.filter((t) => letterOf(t.de) === letter);
     if (Object.keys(seg.terms).length !== expected.length) fail(`分段 ${letter} 的詞條數 ${Object.keys(seg.terms).length} 與預期 ${expected.length} 不符`);
     for (const t of expected) {
-      const got = seg.terms[t.id];
-      if (!got || got.de !== t.de || got.occurrences.length !== t.occurrences.length) fail(`分段 ${letter} 的 ${t.id} 缺漏或用例筆數不符`);
-      for (const o of t.occurrences) if (o.para && seg.paragraphs[o.para] === undefined) fail(`分段 ${letter} 的 ${t.id} 缺段落 ${o.para}`);
+      const got = seg.terms[t.slug];
+      if (!got || got.de !== t.de || got.occurrences.length !== t.occurrences.length) fail(`分段 ${letter} 的 ${t.slug} 缺漏或用例筆數不符`);
+      for (const o of t.occurrences) if (o.para && seg.paragraphs[o.para] === undefined) fail(`分段 ${letter} 的 ${t.slug} 缺段落 ${o.para}`);
     }
     segmentTerms += expected.length;
   }
   if (segmentTerms !== sorted.length) fail('分段詞條總數與詞條數不符');
   // 單頁：目前詞完整、前後各 SSR_NEIGHBORS 項在 HTML 裡有標題，各字母有群組標題，沒有 JavaScript 時有上下條。
   for (const term of termsData.terms) {
-    const rel = `glossary/${term.id}/index.html`;
+    const rel = `glossary/${term.slug}/index.html`;
     const html = await read(rel);
-    const at = sorted.findIndex((t) => t.id === term.id);
+    const at = sorted.findIndex((t) => t.slug === term.slug);
     for (let i = Math.max(0, at - SSR_NEIGHBORS); i <= Math.min(sorted.length - 1, at + SSR_NEIGHBORS); i++) {
-      if (!html.includes(` id="${sorted[i].id}"`)) fail(`${rel} 缺鄰近項 ${sorted[i].id}`);
+      if (!html.includes(` id="${sorted[i].slug}"`)) fail(`${rel} 缺鄰近項 ${sorted[i].slug}`);
     }
     for (const l of letters) if (!html.includes(`id="group-${l}"`)) fail(`${rel} 缺字母群組標題 ${l}`);
     if ((html.match(/<h1[\s>]/g) || []).length !== 1) fail(`${rel} 的 h1 不是一個`);
     if (!html.includes('id="stream-data"') || !html.includes('name="stream-version"')) fail(`${rel} 缺流的初始資料`);
     if (!html.includes('<noscript><style>[data-stream-group-placeholder]')) fail(`${rel} 缺無 JavaScript 時的版面規則`);
     if (!html.includes('class="phenom-article-pager')) fail(`${rel} 缺上一條、下一條`);
+  }
+  for (const name of allFiles.filter((f) => /glossary\/stream\/.*\.json$/.test(f))) {
+    if (TERM_ID_LEAK.test(await readFile(name, 'utf8'))) fail(`${path.relative(dist, name)} 含編號網址或編號錨點`);
   }
   process.stdout.write(`閱讀流：清單 ${index.rows.length} 列，${letters.length} 個字母分段\n`);
 }
@@ -147,12 +167,13 @@ for (const name of ['sitemap.xml', 'sitemap-0.xml']) {
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   for (const loc of locs) {
     if (!loc.startsWith(ORIGIN)) fail(`${name} 網址不在站內：${loc}`);
+    if (!/^[\x21-\x7e]+$/.test(loc)) fail(`${name} 的網址未做百分比編碼：${loc}`);
     if (!existsSync(locToFile(loc))) fail(`${name} 的 ${loc} 在 dist 找不到檔`);
   }
   for (const term of termsData.terms) {
-    const inSitemap = locs.includes(`${ORIGIN}/glossary/${term.id}/`);
-    if (term.indexable === false && inSitemap) fail(`${name} 含 noindex 頁 ${term.id}`);
-    if (term.indexable !== false && !inSitemap) fail(`${name} 缺可索引頁 ${term.id}`);
+    const inSitemap = locs.includes(`${ORIGIN}${termPath(term.slug)}`);
+    if (term.indexable === false && inSitemap) fail(`${name} 含 noindex 頁 ${term.slug}`);
+    if (term.indexable !== false && !inSitemap) fail(`${name} 缺可索引頁 ${term.slug}`);
   }
   if (locs.length !== indexableCount + 2) fail(`${name} 網址數 ${locs.length} 與可索引頁加兩個索引頁 ${indexableCount + 2} 不符`);
   if (!/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(xml)) fail(`${name} 缺 lastmod`);
@@ -160,12 +181,16 @@ for (const name of ['sitemap.xml', 'sitemap-0.xml']) {
 if (!(await read('sitemap-index.xml')).includes('/sitemap-0.xml')) fail('sitemap-index 未指向 sitemap-0');
 const robotsTxt = await read('robots.txt');
 if (!robotsTxt.includes(`${ORIGIN}/sitemap-index.xml`) || !robotsTxt.includes(`${ORIGIN}/sitemap.xml`)) fail('robots.txt 未宣告 sitemap');
-for (const line of (await read('_redirects')).split('\n').filter(Boolean)) {
+const REDIRECT_LIMIT = 2000;
+const redirectLines = (await read('_redirects')).split('\n').filter(Boolean);
+if (redirectLines.length > REDIRECT_LIMIT) fail(`_redirects ${redirectLines.length} 條，超過 Cloudflare Pages 靜態規則上限 ${REDIRECT_LIMIT}`);
+for (const line of redirectLines) {
   const [from, to, code] = line.split(/\s+/);
   if (!from || !to || code !== '301') fail(`_redirects 格式：${line}`);
+  if (!/^[\x21-\x7e]+$/.test(from + to)) fail(`_redirects 未做百分比編碼：${line}`);
   const target = to.split('?')[0].endsWith('/') ? `${to.split('?')[0]}index.html` : to.split('?')[0];
-  if (!existsSync(path.join(dist, target))) fail(`_redirects 目標不存在：${line}`);
-  if (existsSync(path.join(dist, from.replace(/\/?$/, '/'), 'index.html'))) fail(`_redirects 來源編號仍有頁面：${line}`);
+  if (!existsSync(path.join(dist, decodeURIComponent(target)))) fail(`_redirects 目標不存在：${line}`);
+  if (existsSync(path.join(dist, decodeURIComponent(from).replace(/\/?$/, '/'), 'index.html'))) fail(`_redirects 來源仍有頁面：${line}`);
   if (to.includes('?term=')) fail(`_redirects 不應再轉到譯語表列：${line}`);
 }
 // 網址延續：baseline 內每個網址，dist 沒有對應檔就必須有轉址規則。
@@ -173,18 +198,19 @@ const baselinePath = path.join(repo, 'engineering/url-baseline.txt');
 if (!existsSync(baselinePath)) {
   process.stdout.write('警告：engineering/url-baseline.txt 不存在，略過網址延續檢查（首次發布前正常）\n');
 } else {
-  const redirectFrom = new Set((await read('_redirects')).split('\n').filter(Boolean).map((l) => l.split(/\s+/)[0]));
-  const baseline = (await readFile(baselinePath, 'utf8')).split('\n').filter(Boolean);
+  const redirectFrom = new Set((await read('_redirects')).split('\n').filter(Boolean).map((l) => decodeURIComponent(l.split(/\s+/)[0]).normalize('NFC')));
+  // 以 # 開頭的行是說明，不是網址。
+  const baseline = (await readFile(baselinePath, 'utf8')).split('\n').filter((l) => l && !l.startsWith('#'));
   for (const loc of baseline) {
     if (existsSync(locToFile(loc))) continue;
-    const p = decodeURIComponent(new URL(loc).pathname);
+    const p = decodeURIComponent(new URL(loc).pathname).normalize('NFC');
     const alt = p.endsWith('/') ? p.slice(0, -1) : `${p}/`;
     if (!redirectFrom.has(p) && !redirectFrom.has(alt)) fail(`baseline 網址 ${loc} 在 dist 沒有檔，也沒有轉址規則`);
   }
   process.stdout.write(`網址延續檢查：baseline ${baseline.length} 個網址\n`);
 }
 const llms = await read('llms.txt');
-if (!llms.startsWith('# 外國法裁判中譯索引') || !llms.includes('/glossary/<編號>/') || !llms.includes('資料版本')) fail('llms.txt 內容');
+if (!llms.startsWith('# 外國法裁判中譯索引') || !llms.includes('/glossary/<德文詞>/') || !llms.includes('資料版本')) fail('llms.txt 內容');
 const og = await readFile(path.join(dist, 'og-default.png'));
 if (og.readUInt32BE(16) !== 1200 || og.readUInt32BE(20) !== 630) fail('og-default.png 不是 1200×630');
 if (!home.includes('og-default.png') || !home.includes('summary_large_image')) fail('首頁 og:image 或 twitter:card');
