@@ -9,6 +9,7 @@ const day = new Date();
 globalThis.__PHENOM_DAILY_SEED__ = day.getFullYear() * 372 + day.getMonth() * 31 + day.getDate();
 const { render } = await import(pathToFileURL(path.join(root, '.ssr/entry-server.js')));
 const seo = await import(pathToFileURL(path.join(root, 'src/site-seo.js')));
+const { createTermNav } = await import(pathToFileURL(path.join(root, 'src/term-nav.js')));
 const { SITE_SEO, ORIGIN, GLOSSARY_SET_ID, GLOSSARY_TITLE, termTitle, termDescription, termPath, mainTranslation } = seo;
 const termsData = JSON.parse(await readFile(path.join(root, 'src/data/generated/glossary-terms.json'), 'utf8'));
 const snapshotManifest = JSON.parse(await readFile(path.join(root, 'src/data/generated/manifest.json'), 'utf8'));
@@ -19,6 +20,7 @@ const withParagraphs = (term) => {
   for (const o of term.occurrences) if (o.para && paragraphsAll[o.para]) paragraphs[o.para] = { text: paragraphsAll[o.para].text };
   return { ...term, paragraphs };
 };
+const termNavFor = createTermNav(termsData.terms);
 const lastmod = termsData.generated || snapshotManifest.generatedAt.slice(0, 10);
 
 const escapeHtml = (value) => value
@@ -90,7 +92,7 @@ for (const term of pageTerms) {
     status: 200,
     title: termTitle(term),
     description,
-    term: withParagraphs(term),
+    term: { ...withParagraphs(term), ...termNavFor(term) },
     indexable: true,
     graph: [
       siteNode,
