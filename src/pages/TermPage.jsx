@@ -51,7 +51,7 @@ const Occurrence = defineComponent({
       return (
         <li class="border-b border-line-soft py-3 last:border-b-0">
           <p class="text-token-base leading-relaxed text-ink">
-            {listed ? <span class="mr-2 text-token-xs text-ink-faint">關鍵詞表</span> : null}
+            {o.keywords?.length ? <span class="mr-2 text-token-xs text-ink-faint">關鍵詞表</span> : o.outline ? <span class="mr-2 text-token-xs text-ink-faint">目次</span> : null}
             {listed && o.keywords?.length
               ? <KeywordLine keywords={o.keywords} />
               : o.para && o.sentence

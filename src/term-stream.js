@@ -15,7 +15,7 @@ export const STREAM_DIR = '/glossary/stream/';
 export const streamFile = (letter) => `${STREAM_DIR}${letter === '#' ? '_' : letter}.json`;
 export const INDEX_FILE = `${STREAM_DIR}index.json`;
 
-const OCC_KEYS = ['title', 'translator', 'volume', 'printedPage', 'pdfPage', 'pfid', 'pdf', 'snippet', 'hit', 'keywords', 'narrative', 'para', 'sentence', 'sentenceHit'];
+const OCC_KEYS = ['title', 'translator', 'volume', 'printedPage', 'pdfPage', 'pfid', 'pdf', 'snippet', 'hit', 'keywords', 'outline', 'narrative', 'para', 'sentence', 'sentenceHit'];
 
 // 流渲染需要的欄位；null 與未用到的欄位不進 JSON。
 export function slimTerm(term) {
