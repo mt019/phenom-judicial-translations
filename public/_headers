@@ -8,3 +8,11 @@
 # R2 上的 PDF 不走這裡，它們的標頭在 R2 那一端設。
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Cloudflare 給每個 Pages 專案一個 <專案>.pages.dev 與每次部署一個 <雜湊>.<專案>.pages.dev，回應的是同一份網站。
+# 這兩種網址標 noindex，正式網域不標。2026-12-21 起由這裡設定，取代 functions/_middleware.js 對每個請求
+# 執行一次的作法（Pages Functions 計入 Workers 免費額度每日 10 萬次，圖片與 JS 的請求也算）。
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
