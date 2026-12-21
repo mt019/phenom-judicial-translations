@@ -7,3 +7,4 @@ dist/
 src/data/generated/
 .DS_Store
 .test-evidence/
+functions/_term-id-map.generated.json
