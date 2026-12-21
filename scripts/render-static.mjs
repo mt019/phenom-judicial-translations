@@ -177,8 +177,7 @@ await writeFile(path.join(dist, 'sitemap.xml'), urlset);
 await writeFile(path.join(dist, 'sitemap-index.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${ORIGIN}/sitemap-0.xml</loc><lastmod>${lastmod}</lastmod></sitemap></sitemapindex>\n`);
 
 // 德文詞拼法修正後的舊 slug：由資料倉記錄的 slugHistory 產生 301（帶斜線與不帶斜線各一條）。
-// 編號網址 /glossary/tNNNN/ 於 2026-12-14 隨 sitemap 提交，2026-12-15 改為德文詞網址；Search Console 已抓到
-// 約 480 個舊編號網址回 404。條數會超過 _redirects 上限，改輸出編號對照表，由 functions/_middleware.js 轉址。
+// 編號網址 /glossary/tNNNN/ 於 2026-12-15 撤除，不轉址。
 const REDIRECT_LIMIT = 2000; // Cloudflare Pages _redirects 靜態規則上限
 const redirects = [];
 for (const term of termsData.terms) {
@@ -191,8 +190,6 @@ for (const term of termsData.terms) {
 if (redirects.length > REDIRECT_LIMIT) {
   throw new Error(`_redirects 共 ${redirects.length} 條，超過 Cloudflare Pages 靜態規則上限 ${REDIRECT_LIMIT}`);
 }
-const termIdMap = Object.fromEntries(termsData.terms.map((term) => [term.id, termPath(term.slug)]));
-await writeFile(path.join(repo, 'functions/_term-id-map.generated.json'), `${JSON.stringify(termIdMap)}\n`);
 await writeFile(path.join(dist, '_redirects'), `${redirects.join('\n')}${redirects.length ? '\n' : ''}`);
 
 // llms.txt（llmstxt.org 格式）。

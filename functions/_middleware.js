@@ -11,8 +11,6 @@
 // 只改 HTML 與 PDF 的回應，其餘原樣回傳：搜尋引擎索引的就是這兩種，而資產的回應不必要地重建
 // 一次會動到 range request 與 immutable 快取標頭（judicial-translations 的 R2 PDF 走 range，
 // 各站的雜湊資產靠 _headers 設 immutable，兩者都有 smoke 在驗）。
-import termIdMap from './_term-id-map.generated.json' with { type: 'json' };
-
 const INDEXABLE = /^(?:text\/html|application\/xhtml\+xml|application\/pdf)\b/;
 
 // 詞條網址是德文詞（/glossary/Abwägung/），檔名為 NFC。拆開寫的 NFD（a 加 U+0308）在 Cloudflare 回 404
@@ -32,21 +30,9 @@ function nfcRedirect(request) {
   return Response.redirect(url.toString(), 301);
 }
 
-// 舊編號網址 /glossary/t0282/ 轉到德文詞網址。對照表由 render-static.mjs 依資料倉 term_ids 產生。
-function termIdRedirect(request) {
-  const url = new URL(request.url);
-  const m = /^\/glossary\/(t\d{4})\/?$/.exec(url.pathname);
-  const to = m && Object.hasOwn(termIdMap, m[1]) ? termIdMap[m[1]] : null;
-  if (!to) return null;
-  url.pathname = to;
-  return Response.redirect(url.toString(), 301);
-}
-
 export async function onRequest(context) {
   const nfc = nfcRedirect(context.request);
   if (nfc) return nfc;
-  const byId = termIdRedirect(context.request);
-  if (byId) return byId;
   const response = await context.next();
   if (!new URL(context.request.url).hostname.endsWith('.pages.dev')) return response;
   // 轉址回應（Pages 把 /404.html 308 到 /404）沒有 content-type，也一併標 noindex：

@@ -193,18 +193,6 @@ for (const line of redirectLines) {
   if (existsSync(path.join(dist, decodeURIComponent(from).replace(/\/?$/, '/'), 'index.html'))) fail(`_redirects 來源仍有頁面：${line}`);
   if (to.includes('?term=')) fail(`_redirects 不應再轉到譯語表列：${line}`);
 }
-// 舊編號網址 /glossary/tNNNN/ 的對照表：每個詞條編號都有對照，且目標頁存在。
-const termIdMapPath = path.join(repo, 'functions/_term-id-map.generated.json');
-if (!existsSync(termIdMapPath)) fail('functions/_term-id-map.generated.json 不存在，編號網址不會轉址');
-else {
-  const idMap = JSON.parse(await readFile(termIdMapPath, 'utf8'));
-  const ids = Object.keys(idMap);
-  if (ids.length < 1000) fail(`編號對照表只有 ${ids.length} 筆`);
-  for (const [id, to] of Object.entries(idMap)) {
-    if (!/^t\d{4}$/.test(id)) fail(`編號對照表的鍵格式：${id}`);
-    if (!existsSync(path.join(dist, decodeURIComponent(to), 'index.html'))) fail(`編號 ${id} 的轉址目標不存在：${to}`);
-  }
-}
 // 網址延續：baseline 內每個網址，dist 沒有對應檔就必須有轉址規則。
 const baselinePath = path.join(repo, 'engineering/url-baseline.txt');
 if (!existsSync(baselinePath)) {
